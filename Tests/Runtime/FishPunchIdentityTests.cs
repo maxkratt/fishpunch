@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Text.RegularExpressions;
 using FishNet.Managing;
 using FishNet.Managing.Object;
 using NUnit.Framework;
@@ -58,6 +59,10 @@ namespace FishNet.Transporting.FishPunch.Tests
             _networkManagerObject.AddComponent<FishPunchTransport>();
             _authenticator = _networkManagerObject.AddComponent<SteamTicketAuthenticator>();
             _sharing = _networkManagerObject.AddComponent<SteamIdSharing>();
+#if UNITY_EDITOR
+            // In the editor, adding a NetworkManager runs its OnValidate, which logs that it has no prefabs before any can be assigned.
+            LogAssert.Expect(LogType.Error, new Regex("SpawnablePrefabs is null"));
+#endif
             _networkManager = _networkManagerObject.AddComponent<NetworkManager>();
             _networkManager.SpawnablePrefabs = ScriptableObject.CreateInstance<DefaultPrefabObjects>();
             _networkManagerObject.SetActive(true);
