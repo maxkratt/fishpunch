@@ -1,6 +1,10 @@
 # Changelog
 
 ## FishPunch 0.1.0
+Inspector and Quick Start / Lobbies samples.
+- The inspector has a status box tinted by state, shows how clients reach a running server with a Copy button, groups the settings under Connection, Session and a collapsed Advanced section with units, and offers to add the ticket authenticator and Steam ID sharing.
+- Samples: Shared (Steam bootstrap and helpers), Quick Start (host or join by SteamID and move a capsule), and Lobbies (Steam lobbies, invites, lobby data, and joining from `+connect_lobby`).
+
 Ticket authentication and Steam ID sharing.
 - `SteamTicketAuthenticator`, a FishNet `Authenticator` that approves a client once Steam validates its auth session ticket against the SteamID of its link. The host's own client is approved at once. Tickets are bound to the server's identity and sent only once Steam has them ready, sessions end on leave and server stop, a client with no ticket in time is refused, and a verdict withdrawn mid-session kicks the client with `SteamAuthRevokedBroadcast`.
 - `SteamIdSharing` shares every client's SteamID with every peer, with `TryGetSteamId`, `TryGetClientId`, `TryGetConnection` and `SteamIdChanged`, which is raised for every removal, including those when a server or client stops.

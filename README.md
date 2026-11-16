@@ -124,6 +124,19 @@ sharing.SteamIdChanged += (clientId, steamId) => { /* steamId is 0 when the clie
 
 The **Identity Check** sample is a one-script test bench. Put it beside a NetworkManager with FishPunch, the authenticator and sharing, build, and run one copy on each Steam account: one hosts, the other joins by the host's SteamID. It shows what each peer knows and logs every authentication result.
 
+## Samples
+
+Import them from the Package Manager: select FishPunch, open **Samples**, and press **Import**. Each has a README with a two-account test.
+
+| Sample | What it shows |
+| --- | --- |
+| **Shared** | `SteamBootstrap`, which starts Steam for a scene, plus the helpers the other samples share. Import it beside any of them. |
+| **Quick Start** | Host or join by SteamID and walk a capsule around, with Steam names over each player and ticket authentication. |
+| **Lobbies** | Create, join and leave Steam lobbies, invite friends, read lobby data, and join from Steam's `+connect_lobby <id>`. |
+| **Identity Check** | A one-script test bench for ticket authentication and Steam ID sharing. |
+
+The sample scenes' materials are made for URP.
+
 ## Tests
 
 The edit mode tests (`FishPunch.Tests.Editor`) run in the Test Runner when the package is listed under `testables` in `Packages/manifest.json`:

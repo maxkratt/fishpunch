@@ -29,6 +29,21 @@
       "path": "Samples~/FacepunchSteamworks"
     },
     {
+      "displayName": "Shared",
+      "description": "Steam bootstrap, panel helpers, avatars, a player mover and name tags. Every other sample except Identity Check needs it.",
+      "path": "Samples~/Shared"
+    },
+    {
+      "displayName": "Quick Start",
+      "description": "Host or join by SteamID and walk a capsule around, with Steam names and ticket authentication.",
+      "path": "Samples~/QuickStart"
+    },
+    {
+      "displayName": "Lobbies",
+      "description": "Create, join and leave Steam lobbies, invite friends, and join from Steam with +connect_lobby.",
+      "path": "Samples~/Lobbies"
+    },
+    {
       "displayName": "Identity Check",
       "description": "A one-script test bench for Steam ticket authentication and Steam ID sharing: host, join by SteamID, rejoin, kick and refuse, with what each peer knows on screen. Run a build on two Steam accounts.",
       "path": "Samples~/IdentityCheck"

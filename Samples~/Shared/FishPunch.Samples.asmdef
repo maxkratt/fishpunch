@@ -1,0 +1,33 @@
+{
+    "name": "FishPunch.Samples",
+    "rootNamespace": "FishPunch.Samples",
+    "references": [
+        "FishNet.Runtime",
+        "FishPunch.Runtime",
+        "FishPunch.Steam",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [
+        "Editor",
+        "LinuxStandalone64",
+        "macOSStandalone",
+        "WindowsStandalone32",
+        "WindowsStandalone64"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "FISHPUNCH_FACEPUNCH"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.unity.inputsystem",
+            "expression": "",
+            "define": "FISHPUNCH_SAMPLES_INPUT_SYSTEM"
+        }
+    ],
+    "noEngineReferences": false
+}
