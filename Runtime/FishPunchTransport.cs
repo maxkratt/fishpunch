@@ -1,7 +1,6 @@
 using System;
 using FishNet.Managing;
 using UnityEngine;
-using UnityEngine.Serialization;
 
 namespace FishNet.Transporting.FishPunch
 {
@@ -52,12 +51,10 @@ namespace FishNet.Transporting.FishPunch
 
         [Tooltip("Steam ID only. The SteamID64 a client connects to, such as 76561198012345678. Zero, or any value while this peer runs a server, joins this peer's own server.")]
         [SerializeField]
-        [FormerlySerializedAs("_serverSteamId")]
         private ulong _remoteSteamId = UnsetSteamId;
 
         [Tooltip("IP Address and Fake IP. The ip, ip:port, [ipv6]:port or localhost a client connects to. Host names are not looked up. Empty joins this peer's own server.")]
         [SerializeField]
-        [FormerlySerializedAs("_serverAddress")]
         private string _remoteAddress = string.Empty;
 
         [Tooltip("Steam's virtual port by Steam ID, or the UDP port an IP Address server listens on. Server and clients must agree. Fake IP ignores it.")]

@@ -4,7 +4,7 @@
 Fake IP and naming.
 - Fake IP servers: the server asks Steam for one fake port and listens behind the relay. A grant that arrives late, as on a game server still logging on, is still applied, and an unanswered request is read back after five seconds.
 - `FishPunchTransport.FakeAddress` and `OnFakeAddressChanged` give the game the address to advertise. The inspector shows it.
-- Renamed Server SteamID and Server Address to Remote Steam ID and Remote Address (`RemoteSteamId`, `RemoteAddress`). Scenes keep their values.
+- Renamed Server SteamID and Server Address to Remote Steam ID and Remote Address (`RemoteSteamId`, `RemoteAddress`).
 - The inspector spells acronyms in capitals: Steam ID, IP Address, Fake IP.
 
 Hosting and joining by SteamID or IP address.
