@@ -16,7 +16,7 @@ namespace FishNet.Transporting.FishPunch.Tests
         }
 
         [TearDown]
-        public void TearDown() => Object.DestroyImmediate(_gameObject);
+        public void TearDown() => UnityEngine.Object.DestroyImmediate(_gameObject);
 
         [Test]
         public void SetClientAddress_BySteamId_SetsTheRemoteSteamId()

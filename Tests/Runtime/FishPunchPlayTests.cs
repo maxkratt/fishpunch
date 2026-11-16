@@ -8,7 +8,6 @@ using NUnit.Framework;
 using Steamworks;
 using UnityEngine;
 using UnityEngine.TestTools;
-using Object = UnityEngine.Object;
 
 namespace FishNet.Transporting.FishPunch.Tests
 {
@@ -747,7 +746,7 @@ namespace FishNet.Transporting.FishPunch.Tests
                     return;
 
                 Transport.Shutdown();
-                Object.Destroy(_gameObject);
+                UnityEngine.Object.Destroy(_gameObject);
             }
         }
     }
