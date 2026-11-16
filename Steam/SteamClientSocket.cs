@@ -89,7 +89,7 @@ namespace FishNet.Transporting.FishPunch
 
             if (IsTargetingSelf())
             {
-                NetworkManager.LogError($"No server to join. Set the transport's Server SteamID or Server Address to the server, or start this peer's server first.");
+                NetworkManager.LogError($"No server to join. Set the transport's Remote Steam ID or Remote Address to the server, or start this peer's server first.");
 
                 return false;
             }
@@ -202,14 +202,14 @@ namespace FishNet.Transporting.FishPunch
             try
             {
                 if (_transport.Addressing == FishPunchAddressing.SteamId)
-                    return SteamNetworkingSockets.ConnectRelay(_transport.ServerSteamId, _transport.GetPort(), this);
+                    return SteamNetworkingSockets.ConnectRelay(_transport.RemoteSteamId, _transport.GetPort(), this);
 
-                string serverAddress = _transport.ServerAddress;
+                string remoteAddress = _transport.RemoteAddress;
 
-                if (SteamAddress.TryParse(serverAddress, _transport.GetPort(), out NetAddress netAddress, isPortForced: false))
+                if (SteamAddress.TryParse(remoteAddress, _transport.GetPort(), out NetAddress netAddress, isPortForced: false))
                     return SteamNetworkingSockets.ConnectNormal(netAddress, this);
 
-                NetworkManager.LogError($"[{serverAddress}] is not an IP address, such as 203.0.113.7:27015 or [2001:db8::7]:27015. Host names are not looked up.");
+                NetworkManager.LogError($"[{remoteAddress}] is not an IP address, such as 203.0.113.7:27015 or [2001:db8::7]:27015. Host names are not looked up.");
 
                 return null;
             }
@@ -249,14 +249,14 @@ namespace FishNet.Transporting.FishPunch
         private bool IsTargetingSelf()
         {
             if (_transport.Addressing == FishPunchAddressing.SteamId)
-                return _transport.ServerSteamId == FishPunchTransport.UnsetSteamId || _transport.ServerSteamId == FacepunchSteamCore.GetOwnSteamId();
+                return _transport.RemoteSteamId == FishPunchTransport.UnsetSteamId || _transport.RemoteSteamId == FacepunchSteamCore.GetOwnSteamId();
 
-            return string.IsNullOrWhiteSpace(_transport.ServerAddress);
+            return string.IsNullOrWhiteSpace(_transport.RemoteAddress);
         }
 
         private string DescribeTarget() => _transport.Addressing == FishPunchAddressing.SteamId
-            ? $"SteamID {_transport.ServerSteamId} on virtual port {_transport.GetPort()}"
-            : $"{_transport.Addressing} {_transport.ServerAddress}";
+            ? $"SteamID {_transport.RemoteSteamId} on virtual port {_transport.GetPort()}"
+            : $"{_transport.Addressing} {_transport.RemoteAddress}";
 
         private static bool IsRelayStatusSettled(SteamNetworkingAvailability availability) =>
             availability is SteamNetworkingAvailability.Current or SteamNetworkingAvailability.Failed or SteamNetworkingAvailability.CannotTry or SteamNetworkingAvailability.Previously;

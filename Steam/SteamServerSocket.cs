@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Diagnostics;
 using FishNet.Managing;
 using Steamworks;
 using Steamworks.Data;
@@ -23,6 +24,8 @@ namespace FishNet.Transporting.FishPunch
         private LocalConnectionState _state = LocalConnectionState.Stopped;
         private bool _isReceiving;
         private int _loopbackId = UnsetId;
+        private long _fakeIpDeadlineTimestamp = UnsetTimestamp;
+        private bool _isFakeIpSubscribed;
 
         private readonly Dictionary<SteamConnection, int> _idsBySteamConnection = new();
         private readonly Dictionary<int, SteamConnection> _steamConnectionsById = new();
@@ -34,11 +37,25 @@ namespace FishNet.Transporting.FishPunch
         private readonly SteamReceiveBuffer _receiveBuffer = new();
         private readonly LoopbackQueue _fromHostClient = new();
         private readonly ConnectionIdPool _idPool = new();
+        private readonly ConcurrentQueue<NetAddress> _fakeIpResults = new();
 
         /// <summary>
         /// The id that marks "no connection".
         /// </summary>
         internal const int UnsetId = -1;
+        /// <summary>
+        /// The fake port a Fake IP server listens on: the first and only one it asks for.
+        /// </summary>
+        private const int FakePortIndex = 0;
+        /// <summary>
+        /// How long Steam gets to answer a fake address request before the server reads it back, in seconds.
+        /// </summary>
+        /// <remarks>Facepunch raises nothing when a request fails, so an unanswered request is read back after this long.</remarks>
+        private const long FakeIpTimeoutSeconds = 5;
+        /// <summary>
+        /// The value of <see cref="_fakeIpDeadlineTimestamp"/> while no request is outstanding.
+        /// </summary>
+        private const long UnsetTimestamp = 0;
 
         internal SteamServerSocket(FishPunchTransport transport, FacepunchSteamCore core)
         {
@@ -95,7 +112,9 @@ namespace FishNet.Transporting.FishPunch
             }
 
             SetState(LocalConnectionState.Started);
-            NetworkManager.Log($"FishPunch server listening by [{_transport.Addressing}] on port [{_transport.GetPort()}].");
+            NetworkManager.Log(_transport.Addressing == FishPunchAddressing.FakeIp
+                ? "FishPunch server listening by [FakeIp]. Its address is logged once Steam grants it."
+                : $"FishPunch server listening by [{_transport.Addressing}] on port [{_transport.GetPort()}].");
 
             return true;
         }
@@ -168,9 +187,9 @@ namespace FishNet.Transporting.FishPunch
 
                         return null;
                     case FishPunchAddressing.FakeIp:
-                        NetworkManager.LogError("Fake IP servers are not implemented yet. Use Steam ID or IP Address.");
+                        RequestFakeIp();
 
-                        return null;
+                        return SteamNetworkingSockets.CreateRelaySocketFakeIP(FakePortIndex, this);
                     case FishPunchAddressing.SteamId:
                     default:
                         return SteamNetworkingSockets.CreateRelaySocket(_transport.GetPort(), this);
@@ -183,8 +202,70 @@ namespace FishNet.Transporting.FishPunch
             }
         }
 
+        /// <summary>
+        /// Asks Steam for a fake address, or adopts the one this process was already granted.
+        /// </summary>
+        private void RequestFakeIp()
+        {
+            if (!_isFakeIpSubscribed)
+            {
+                SteamNetworkingSockets.OnFakeIPResult += OnFakeIpResult;
+                _isFakeIpSubscribed = true;
+            }
+
+            if (SteamNetworkingSockets.RequestFakeIP(numFakePorts: 1))
+                _fakeIpDeadlineTimestamp = Stopwatch.GetTimestamp() + FakeIpTimeoutSeconds * Stopwatch.Frequency;
+            else
+                ReadFakeIp();
+        }
+
+        /// <summary>
+        /// Reads back the fake address Steam holds for this process, for a request that raised nothing.
+        /// </summary>
+        private void ReadFakeIp()
+        {
+            _fakeIpDeadlineTimestamp = UnsetTimestamp;
+
+            Result result = SteamNetworkingSockets.GetFakeIP(FakePortIndex, out NetAddress netAddress);
+
+            // A game server's grant waits for its logon, which can take longer than the timeout; the grant still raises the event.
+            if (result == Result.OK)
+                ApplyFakeIp(netAddress);
+            else if (result == Result.Busy)
+                NetworkManager.LogWarning($"Steam has not answered the fake address request after [{FakeIpTimeoutSeconds}] seconds. The address is applied when Steam grants it.");
+            else
+                NetworkManager.LogError($"Steam did not grant a fake address: [{result}]. Clients cannot reach this server by one.");
+        }
+
+        /// <summary>
+        /// Records the fake address Steam granted this server and tells the game.
+        /// </summary>
+        /// <remarks>Formatting an address is a native call, so this runs only while Steam is up.</remarks>
+        private void ApplyFakeIp(NetAddress netAddress)
+        {
+            _fakeIpDeadlineTimestamp = UnsetTimestamp;
+            string fakeAddress = netAddress.ToString();
+
+            NetworkManager.Log($"Steam granted this server the fake address [{fakeAddress}].");
+            _transport.SetFakeAddress(fakeAddress);
+        }
+
+        private void OnFakeIpResult(NetAddress netAddress) => _fakeIpResults.Enqueue(netAddress);
+
         private void ReleaseListenSocket()
         {
+            if (_isFakeIpSubscribed)
+            {
+                SteamNetworkingSockets.OnFakeIPResult -= OnFakeIpResult;
+                _isFakeIpSubscribed = false;
+            }
+
+            _fakeIpDeadlineTimestamp = UnsetTimestamp;
+
+            while (_fakeIpResults.TryDequeue(out _)) { }
+
+            _transport.SetFakeAddress(string.Empty);
+
             if (_socketManager is not null)
             {
                 _socketManager.Interface = null;
@@ -461,6 +542,13 @@ namespace FishNet.Transporting.FishPunch
 
                 return;
             }
+
+            while (_fakeIpResults.TryDequeue(out NetAddress fakeAddress))
+                ApplyFakeIp(fakeAddress);
+
+            // Facepunch raises nothing when a request fails, so this only compares two numbers until the deadline passes.
+            if (_fakeIpDeadlineTimestamp != UnsetTimestamp && Stopwatch.GetTimestamp() >= _fakeIpDeadlineTimestamp)
+                ReadFakeIp();
 
             while (_state == LocalConnectionState.Started && _statusChanges.TryDequeue(out SteamStatusChange statusChange))
                 ApplyStatusChange(statusChange);

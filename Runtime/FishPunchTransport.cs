@@ -1,6 +1,7 @@
 using System;
 using FishNet.Managing;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace FishNet.Transporting.FishPunch
 {
@@ -51,11 +52,13 @@ namespace FishNet.Transporting.FishPunch
 
         [Tooltip("Steam ID only. The SteamID64 a client connects to, such as 76561198012345678. Zero, or any value while this peer runs a server, joins this peer's own server.")]
         [SerializeField]
-        private ulong _serverSteamId = UnsetSteamId;
+        [FormerlySerializedAs("_serverSteamId")]
+        private ulong _remoteSteamId = UnsetSteamId;
 
         [Tooltip("IP Address and Fake IP. The ip, ip:port, [ipv6]:port or localhost a client connects to. Host names are not looked up. Empty joins this peer's own server.")]
         [SerializeField]
-        private string _serverAddress = string.Empty;
+        [FormerlySerializedAs("_serverAddress")]
+        private string _remoteAddress = string.Empty;
 
         [Tooltip("Steam's virtual port by Steam ID, or the UDP port an IP Address server listens on. Server and clients must agree. Fake IP ignores it.")]
         [SerializeField]
@@ -94,19 +97,19 @@ namespace FishNet.Transporting.FishPunch
         /// <summary>
         /// The SteamID64 a client connects to by <see cref="FishPunchAddressing.SteamId"/>; applied at the next client start.
         /// </summary>
-        public ulong ServerSteamId
+        public ulong RemoteSteamId
         {
-            get => _serverSteamId;
-            set => _serverSteamId = value;
+            get => _remoteSteamId;
+            set => _remoteSteamId = value;
         }
 
         /// <summary>
         /// The address a client connects to by <see cref="FishPunchAddressing.IpAddress"/> or <see cref="FishPunchAddressing.FakeIp"/>; applied at the next client start.
         /// </summary>
-        public string ServerAddress
+        public string RemoteAddress
         {
-            get => _serverAddress;
-            set => _serverAddress = value ?? string.Empty;
+            get => _remoteAddress;
+            set => _remoteAddress = value ?? string.Empty;
         }
 
         /// <summary>
@@ -137,6 +140,18 @@ namespace FishNet.Transporting.FishPunch
         }
 
         /// <summary>
+        /// The fake address Steam granted this <see cref="FishPunchAddressing.FakeIp"/> server, such as <c>169.254.12.34:27015</c>, which clients
+        /// set as their <see cref="RemoteAddress"/>. Empty until Steam grants one, and again once the server stops.
+        /// </summary>
+        public string FakeAddress { get; private set; } = string.Empty;
+
+        /// <summary>
+        /// Raised on the server with <see cref="FakeAddress"/> when Steam grants it, which can be seconds after the server starts, and with an
+        /// empty string when the server stops. Advertise the address from here, such as in a lobby or the server browser.
+        /// </summary>
+        public event Action<string> OnFakeAddressChanged;
+
+        /// <summary>
         /// True when Facepunch.Steamworks is in the project and FishPunch's Steam core has compiled.
         /// </summary>
         public static bool IsFacepunchInstalled => SteamCoreRegistry.IsRegistered;
@@ -146,6 +161,20 @@ namespace FishNet.Transporting.FishPunch
         /// </summary>
         public static SteamStatus GetSteamStatus() => SteamCoreRegistry.ReadStatus();
         #endregion
+
+        /// <summary>
+        /// Records <see cref="FakeAddress"/> for the Steam core and raises <see cref="OnFakeAddressChanged"/> when it changes.
+        /// </summary>
+        internal void SetFakeAddress(string fakeAddress)
+        {
+            fakeAddress ??= string.Empty;
+
+            if (fakeAddress == FakeAddress)
+                return;
+
+            FakeAddress = fakeAddress;
+            OnFakeAddressChanged?.Invoke(fakeAddress);
+        }
 
         #region Private.
         /// <summary>
@@ -311,22 +340,22 @@ namespace FishNet.Transporting.FishPunch
             if (_addressing is FishPunchAddressing.SteamId)
             {
                 if (string.IsNullOrWhiteSpace(address))
-                    _serverSteamId = UnsetSteamId;
+                    _remoteSteamId = UnsetSteamId;
                 else if (ulong.TryParse(address.Trim(), out ulong steamId))
-                    _serverSteamId = steamId;
+                    _remoteSteamId = steamId;
                 else
                     NetworkManager.LogError($"[{address}] is not a SteamID64. Set Addressing to IP Address or Fake IP to join by address.");
 
                 return;
             }
 
-            ServerAddress = address;
+            RemoteAddress = address;
         }
 
         /// <summary>
         /// Gets the server a client joins: the SteamID64 by Steam ID, else the address.
         /// </summary>
-        public override string GetClientAddress() => _addressing is FishPunchAddressing.SteamId ? _serverSteamId.ToString() : _serverAddress;
+        public override string GetClientAddress() => _addressing is FishPunchAddressing.SteamId ? _remoteSteamId.ToString() : _remoteAddress;
 
         /// <summary>
         /// Sets <see cref="BindAddress"/>. FishPunch listens on one address, so the IPv4 and IPv6 values are the same field.

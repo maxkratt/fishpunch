@@ -19,13 +19,13 @@ namespace FishNet.Transporting.FishPunch.Tests
         public void TearDown() => Object.DestroyImmediate(_gameObject);
 
         [Test]
-        public void SetClientAddress_BySteamId_SetsTheServerSteamId()
+        public void SetClientAddress_BySteamId_SetsTheRemoteSteamId()
         {
             _transport.Addressing = FishPunchAddressing.SteamId;
 
             _transport.SetClientAddress(" 76561198012345678 ");
 
-            Assert.That(_transport.ServerSteamId, Is.EqualTo(76561198012345678UL));
+            Assert.That(_transport.RemoteSteamId, Is.EqualTo(76561198012345678UL));
             Assert.That(_transport.GetClientAddress(), Is.EqualTo("76561198012345678"));
         }
 
@@ -33,22 +33,22 @@ namespace FishNet.Transporting.FishPunch.Tests
         public void SetClientAddress_BySteamIdEmpty_JoinsOwnServer()
         {
             _transport.Addressing = FishPunchAddressing.SteamId;
-            _transport.ServerSteamId = 76561198012345678UL;
+            _transport.RemoteSteamId = 76561198012345678UL;
 
             _transport.SetClientAddress(string.Empty);
 
-            Assert.That(_transport.ServerSteamId, Is.EqualTo(FishPunchTransport.UnsetSteamId));
+            Assert.That(_transport.RemoteSteamId, Is.EqualTo(FishPunchTransport.UnsetSteamId));
         }
 
         [TestCase(FishPunchAddressing.IpAddress, "[2001:db8::7]:27015")]
         [TestCase(FishPunchAddressing.FakeIp, "169.254.12.34:27015")]
-        public void SetClientAddress_ByAddress_SetsTheServerAddress(FishPunchAddressing addressing, string address)
+        public void SetClientAddress_ByAddress_SetsTheRemoteAddress(FishPunchAddressing addressing, string address)
         {
             _transport.Addressing = addressing;
 
             _transport.SetClientAddress(address);
 
-            Assert.That(_transport.ServerAddress, Is.EqualTo(address));
+            Assert.That(_transport.RemoteAddress, Is.EqualTo(address));
             Assert.That(_transport.GetClientAddress(), Is.EqualTo(address));
         }
 
@@ -64,6 +64,20 @@ namespace FishNet.Transporting.FishPunch.Tests
         {
             Assert.That(_transport.GetConnectionState(server: true), Is.EqualTo(LocalConnectionState.Stopped));
             Assert.That(_transport.GetConnectionState(server: false), Is.EqualTo(LocalConnectionState.Stopped));
+        }
+
+        [Test]
+        public void SetFakeAddress_RaisesOnlyOnChange()
+        {
+            System.Collections.Generic.List<string> raised = new();
+            _transport.OnFakeAddressChanged += raised.Add;
+
+            _transport.SetFakeAddress("169.254.12.34:27015");
+            _transport.SetFakeAddress("169.254.12.34:27015");
+            _transport.SetFakeAddress(null);
+
+            Assert.That(raised, Is.EqualTo(new[] { "169.254.12.34:27015", string.Empty }));
+            Assert.That(_transport.FakeAddress, Is.Empty);
         }
     }
 }

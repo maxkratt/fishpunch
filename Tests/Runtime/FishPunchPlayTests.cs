@@ -293,7 +293,7 @@ namespace FishNet.Transporting.FishPunch.Tests
 
             int firstId = server.LastStartedRemoteId;
             secondClient.Transport.Addressing = FishPunchAddressing.IpAddress;
-            secondClient.Transport.ServerAddress = firstClient.Transport.ServerAddress;
+            secondClient.Transport.RemoteAddress = firstClient.Transport.RemoteAddress;
             Assert.IsTrue(secondClient.Transport.StartConnection(false), "The second client would not start.");
 
             yield return WaitUntil(() => secondClient.Transport.GetConnectionState(false) == LocalConnectionState.Started && server.ConnectedIds.Count == 2);
@@ -411,6 +411,38 @@ namespace FishNet.Transporting.FishPunch.Tests
         }
 
         /// <summary>
+        /// A Fake IP server is granted a fake address by Steam, reports it through the transport, and clears it when it stops.
+        /// </summary>
+        /// <returns>The coroutine driving the case.</returns>
+        /// <remarks>Inconclusive when Steam grants no address within the wait, since that depends on the account and App ID rather than FishPunch.</remarks>
+        [UnityTest]
+        [Timeout(60000)]
+        public IEnumerator FakeIpServer_Starts_IsGrantedAFakeAddressAndClearsItOnStop()
+        {
+            TestPeer server = NewPeer("FishPunchFakeIpServer");
+            List<string> raisedAddresses = new();
+            server.Transport.OnFakeAddressChanged += raisedAddresses.Add;
+            server.Transport.Addressing = FishPunchAddressing.FakeIp;
+
+            Assert.IsTrue(server.Transport.StartConnection(true), "The Fake IP server would not start.");
+
+            yield return WaitUntil(() => !string.IsNullOrEmpty(server.Transport.FakeAddress));
+
+            if (string.IsNullOrEmpty(server.Transport.FakeAddress))
+                Assert.Inconclusive($"Steam granted no fake address within {MaximumWaitSeconds} s.");
+
+            string fakeAddress = server.Transport.FakeAddress;
+            // Steam's fake addresses sit in 169.254.0.0/16 and carry the fake port.
+            StringAssert.StartsWith("169.254.", fakeAddress, $"The address [{fakeAddress}] is not a fake IP.");
+            StringAssert.Contains(":", fakeAddress, $"The address [{fakeAddress}] carries no port for a client to dial.");
+            CollectionAssert.AreEqual(new[] { fakeAddress }, raisedAddresses, "The grant was not raised exactly once.");
+
+            Assert.IsTrue(server.Transport.StopConnection(true), "The Fake IP server would not stop.");
+            Assert.IsEmpty(server.Transport.FakeAddress, "The fake address outlived the server.");
+            CollectionAssert.AreEqual(new[] { fakeAddress, string.Empty }, raisedAddresses, "The stop did not clear the address.");
+        }
+
+        /// <summary>
         /// Starts a host: a server listening by IP address on a free loopback port, then its own client, and waits until the client is admitted.
         /// </summary>
         /// <param name="host">The peer to start.</param>
@@ -453,7 +485,7 @@ namespace FishNet.Transporting.FishPunch.Tests
             Assert.AreEqual(LocalConnectionState.Started, server.Transport.GetConnectionState(true), "The server never started.");
 
             client.Transport.Addressing = FishPunchAddressing.IpAddress;
-            client.Transport.ServerAddress = $"{clientHost}:{port}";
+            client.Transport.RemoteAddress = $"{clientHost}:{port}";
 
             Assert.IsTrue(client.Transport.StartConnection(false), "The client would not start.");
 

@@ -1,6 +1,12 @@
 # Changelog
 
 ## FishPunch 0.1.0
+Fake IP and naming.
+- Fake IP servers: the server asks Steam for one fake port and listens behind the relay. A grant that arrives late, as on a game server still logging on, is still applied, and an unanswered request is read back after five seconds.
+- `FishPunchTransport.FakeAddress` and `OnFakeAddressChanged` give the game the address to advertise. The inspector shows it.
+- Renamed Server SteamID and Server Address to Remote Steam ID and Remote Address (`RemoteSteamId`, `RemoteAddress`). Scenes keep their values.
+- The inspector spells acronyms in capitals: Steam ID, IP Address, Fake IP.
+
 Hosting and joining by SteamID or IP address.
 - Server and client sockets over Steam Networking Sockets. Steam's status changes are queued off its callbacks, and the messages each pass receives are handed to FishNet only after the receive, so a handler can kick safely.
 - One header byte carries the channel. Reliable and unreliable messages travel on separate Steam lanes, so a backed-up reliable stream does not delay unreliable state.

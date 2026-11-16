@@ -24,7 +24,59 @@ namespace FishNet.Transporting.FishPunch.Editing
             DrawSteamStatusBox();
 
             EditorGUILayout.Space();
-            DrawDefaultInspector();
+            DrawSettings();
+        }
+
+        /// <summary>
+        /// Draws the serialized settings as the default inspector would, spelling acronyms the way Steam does where Unity's own labels
+        /// would not, such as Remote Steam ID rather than Remote Steam Id.
+        /// </summary>
+        private void DrawSettings()
+        {
+            serializedObject.Update();
+
+            SerializedProperty property = serializedObject.GetIterator();
+            bool isFirst = true;
+
+            while (property.NextVisible(isFirst))
+            {
+                isFirst = false;
+
+                if (property.propertyPath == "m_Script")
+                {
+                    using (new EditorGUI.DisabledScope(true))
+                        EditorGUILayout.PropertyField(property);
+
+                    continue;
+                }
+
+                EditorGUILayout.PropertyField(property, new GUIContent(FixAcronyms(property.displayName), property.tooltip), true);
+            }
+
+            serializedObject.ApplyModifiedProperties();
+        }
+
+        /// <summary>
+        /// Turns the words Unity splits an acronym into back into the acronym: "Steam Id" into "Steam ID", "Ip" into "IP", "Mtu" into "MTU".
+        /// </summary>
+        internal static string FixAcronyms(string label)
+        {
+            string[] words = label.Split(' ');
+
+            for (int i = 0; i < words.Length; i++)
+            {
+                words[i] = words[i] switch
+                {
+                    "Id" => "ID",
+                    "Ip" => "IP",
+                    "Ipv4" => "IPv4",
+                    "Ipv6" => "IPv6",
+                    "Mtu" => "MTU",
+                    _ => words[i],
+                };
+            }
+
+            return string.Join(" ", words);
         }
 
         /// <summary>
@@ -107,6 +159,11 @@ namespace FishNet.Transporting.FishPunch.Editing
                         _copiedUntilTime = now + CopiedFeedbackSeconds;
                     }
                 }
+
+                string fakeAddress = ((FishPunchTransport)target).FakeAddress;
+
+                if (!string.IsNullOrEmpty(fakeAddress))
+                    EditorGUILayout.SelectableLabel($"Fake IP: {fakeAddress}", GUILayout.Height(EditorGUIUtility.singleLineHeight));
             }
         }
     }

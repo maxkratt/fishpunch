@@ -2,7 +2,7 @@
 
 A Steam Networking Sockets transport for [FishNet](https://github.com/FirstGearGames/FishNet), built on [Facepunch.Steamworks](https://github.com/Facepunch/Facepunch.Steamworks). Players host and join each other by SteamID through Valve's relay, dedicated servers run as Steam game servers behind a Fake IP, and two processes can also dial each other by IPv4 or IPv6 address.
 
-> **Status: SteamID and IP address.** Servers and clients connect through Steam, and a host's own client joins in process. Fake IP servers are not implemented yet, so starting one logs an error.
+> **Status: all addressing modes.** Servers and clients connect by SteamID, IP address or Fake IP, and a host's own client joins in process.
 
 ## Requirements
 
@@ -41,11 +41,13 @@ Pick **Addressing** on the transport:
 
 | Addressing | Server | Client sets |
 | --- | --- | --- |
-| **Steam ID** | Listens on Valve's relay, on the virtual port **Port**. No port forwarding. | **Server SteamID**, the host's SteamID64. |
-| **IP Address** | Listens on **Bind Address** and **Port**. Empty listens on every IPv4 and IPv6 interface, `localhost` on 127.0.0.1. | **Server Address**, such as `203.0.113.7:27015` or `[2001:db8::7]:27015`. A missing port uses **Port**. |
-| **Fake IP** | Not implemented yet. | **Server Address**, the Fake IP Steam gave the server. |
+| **Steam ID** | Listens on Valve's relay, on the virtual port **Port**. No port forwarding. | **Remote Steam ID**, the host's SteamID64. |
+| **IP Address** | Listens on **Bind Address** and **Port**. Empty listens on every IPv4 and IPv6 interface, `localhost` on 127.0.0.1. | **Remote Address**, such as `203.0.113.7:27015` or `[2001:db8::7]:27015`. A missing port uses **Port**. |
+| **Fake IP** | Asks Steam for a fake address and listens behind Valve's relay, so its real IP stays hidden. **Port** is ignored. | **Remote Address**, the fake address Steam granted the server, such as `169.254.12.34:27015`. |
 
-FishNet's `SetClientAddress` sets the Server SteamID when Addressing is Steam ID, and the Server Address otherwise. A host that starts its server and then its client joins in process, without Steam carrying its traffic.
+FishNet's `SetClientAddress` sets the Remote Steam ID when Addressing is Steam ID, and the Remote Address otherwise. A host that starts its server and then its client joins in process, without Steam carrying its traffic.
+
+A Fake IP server's address arrives from Steam after it starts, sometimes seconds later on a game server still logging on. Read it from `FakeAddress`, or listen for `OnFakeAddressChanged`, and advertise it to clients through a lobby or the server browser. The inspector shows it beside the SteamID while it is held. It clears when the server stops.
 
 On the server, `GetConnectionAddress(clientId)` returns the client's SteamID64 as Steam authenticated it, and `TryGetSteamId(clientId, out ulong steamId)` returns it as a number. The host's own client reports the host's SteamID.
 
