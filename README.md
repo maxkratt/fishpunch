@@ -53,6 +53,8 @@ On the server, `GetConnectionAddress(clientId)` returns the client's SteamID64 a
 
 On the server, `TryGetConnectionId(steamId, out int clientId)` finds the client playing as a SteamID.
 
+A process's first Steam ID connection takes several seconds, sometimes over ten, while Steam reaches its relay network and finds a route; later ones take about a second. FishPunch starts relay access when the transport starts. Call `SteamNetworkingUtils.InitRelayNetworkAccess()` right after `SteamClient.Init` to have it ready before the player joins.
+
 ### Packet sizes
 
 The reliable channel's MTU is 16 KiB less one byte, and the unreliable one's 1199 bytes. FishNet splits anything larger itself. FishNet sizes each connection's send bundles by the MTU, so a larger one would cost memory for every client.

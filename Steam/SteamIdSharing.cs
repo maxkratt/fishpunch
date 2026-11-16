@@ -27,7 +27,7 @@ namespace FishNet.Transporting.FishPunch
         /// <summary>
         /// Raised on any peer when a client's SteamID becomes known, or when the client leaves.
         /// </summary>
-        /// <remarks>Not raised for the entries dropped when this peer's server or client stops.</remarks>
+        /// <remarks>Also raised, as a leave, for every entry dropped when this peer's server or client stops.</remarks>
         public event SteamIdChangedHandler SteamIdChanged;
 
         /// <summary>
@@ -279,10 +279,18 @@ namespace FishNet.Transporting.FishPunch
             return true;
         }
 
+        /// <summary>
+        /// Forgets every client, raising <see cref="SteamIdChanged"/> for each as a leave.
+        /// </summary>
         private void ForgetAll()
         {
-            _steamIdsByClientId.Clear();
-            _clientIdsBySteamId.Clear();
+            if (_steamIdsByClientId.Count == 0)
+                return;
+
+            List<int> clientIds = new(_steamIdsByClientId.Keys);
+
+            foreach (int clientId in clientIds)
+                Forget(clientId);
         }
 
         private void RaiseSteamIdChanged(int clientId, ulong steamId)

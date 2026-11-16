@@ -148,11 +148,13 @@ namespace FishNet.Transporting.FishPunch.Tests
         {
             yield return StartHost();
 
+            int ownClientId = _networkManager.ClientManager.Connection.ClientId;
             Assert.IsTrue(_networkManager.ServerManager.StopConnection(true), "The server would not stop.");
 
             yield return WaitUntil(() => !_networkManager.IsServerStarted && !_networkManager.IsClientStarted);
 
             Assert.AreEqual(0, _sharing.SteamIds.Count, "Sharing kept SteamIDs after the server stopped.");
+            Assert.Contains((ownClientId, FishPunchTransport.UnsetSteamId), _steamIdChanges, "SteamIdChanged was not raised for the client dropped when the server stopped.");
             Assert.AreEqual(0, _authenticator.SessionCount, "The authenticator kept sessions after the server stopped.");
         }
 
