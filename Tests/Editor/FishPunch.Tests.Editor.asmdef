@@ -1,0 +1,26 @@
+{
+    "name": "FishPunch.Tests.Editor",
+    "rootNamespace": "FishNet.Transporting.FishPunch.Tests",
+    "references": [
+        "FishNet.Runtime",
+        "FishPunch.Runtime",
+        "FishPunch.Editor",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

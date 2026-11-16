@@ -1,0 +1,32 @@
+{
+  "name": "com.maxkratt.fishpunch",
+  "displayName": "FishPunch",
+  "version": "0.1.0",
+  "unity": "2022.3",
+  "description": "A Steam Networking Sockets transport for FishNet, built on Facepunch.Steamworks. Host and join by SteamID through Valve's relay, run dedicated servers behind a Fake IP, or connect by IPv4 or IPv6 address. Requires FishNet 4.7 or later. Facepunch.Steamworks 2.5.2 is included as a sample and can be imported from the transport's inspector.",
+  "license": "MIT",
+  "documentationUrl": "https://github.com/maxkratt/fishpunch#readme",
+  "changelogUrl": "https://github.com/maxkratt/fishpunch/blob/master/CHANGELOG.md",
+  "licensesUrl": "https://github.com/maxkratt/fishpunch/blob/master/LICENSE",
+  "keywords": [
+    "fishnet",
+    "fish-networking",
+    "facepunch",
+    "steamworks",
+    "steam",
+    "transport",
+    "networking",
+    "multiplayer"
+  ],
+  "author": {
+    "name": "Max Kratt",
+    "url": "https://github.com/maxkratt"
+  },
+  "samples": [
+    {
+      "displayName": "Facepunch.Steamworks 2.5.2",
+      "description": "Facepunch.Steamworks 2.5.2 and Steam's native libraries for Windows, Linux and macOS. Import it only if your project does not already have Facepunch.Steamworks. The FishPunch Transport inspector has a button that does this for you.",
+      "path": "Samples~/FacepunchSteamworks"
+    }
+  ]
+}

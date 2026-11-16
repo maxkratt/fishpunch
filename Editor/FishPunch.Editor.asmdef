@@ -1,0 +1,19 @@
+{
+    "name": "FishPunch.Editor",
+    "rootNamespace": "FishNet.Transporting.FishPunch.Editing",
+    "references": [
+        "FishNet.Runtime",
+        "FishPunch.Runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
