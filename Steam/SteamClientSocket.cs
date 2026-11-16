@@ -80,6 +80,22 @@ namespace FishNet.Transporting.FishPunch
         }
 
         /// <summary>
+        /// Gets the identity of the server this client is linked to, which a Steam auth ticket is bound to.
+        /// </summary>
+        /// <returns>False for the host's own client, or while no Steam link is up.</returns>
+        internal bool TryGetServerIdentity(out NetIdentity serverIdentity)
+        {
+            serverIdentity = default;
+
+            if (_isLoopback || _connectionManager is null || _state != LocalConnectionState.Started)
+                return false;
+
+            serverIdentity = _connectionManager.ConnectionInfo.Identity;
+
+            return true;
+        }
+
+        /// <summary>
         /// The share of packets lost on the way from the server, from Steam's status read at most twice a second.
         /// </summary>
         internal float GetPacketLoss()

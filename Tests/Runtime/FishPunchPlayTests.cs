@@ -144,6 +144,8 @@ namespace FishNet.Transporting.FishPunch.Tests
             Assert.IsTrue(host.Transport.TryGetSteamId(ownClientId, out ulong steamId), "The server does not know its own client's SteamID.");
             Assert.AreEqual(SteamClient.SteamId.Value, steamId, "The host's client was not given the account's SteamID.");
             Assert.AreEqual(SteamClient.SteamId.Value.ToString(), host.Transport.GetConnectionAddress(ownClientId), "The host's client reports the wrong address.");
+            Assert.IsTrue(host.Transport.TryGetConnectionId(SteamClient.SteamId.Value, out int foundId), "The server cannot find its own client by SteamID.");
+            Assert.AreEqual(ownClientId, foundId, "Finding the host's client by SteamID gave the wrong connection id.");
             Assert.That(host.ClientStateIndexOf(LocalConnectionState.Started), Is.LessThan(host.RemoteStartedIndex), "The server admitted its own client before FishNet saw the client start.");
         }
 
@@ -218,6 +220,9 @@ namespace FishNet.Transporting.FishPunch.Tests
             Assert.IsTrue(server.Transport.TryGetSteamId(clientId, out ulong steamId), "The server does not know its client's SteamID.");
             Assert.AreEqual(SteamClient.SteamId.Value, steamId, "The remote client was not admitted under the account's SteamID.");
             Assert.AreEqual(SteamClient.SteamId.Value.ToString(), server.Transport.GetConnectionAddress(clientId), "The remote client reports the wrong address.");
+            Assert.IsTrue(server.Transport.TryGetConnectionId(SteamClient.SteamId.Value, out int foundId), "The server cannot find its client by SteamID.");
+            Assert.AreEqual(clientId, foundId, "Finding the remote client by SteamID gave the wrong connection id.");
+            Assert.IsFalse(server.Transport.TryGetConnectionId(SteamClient.SteamId.Value + 1, out _), "The server found a client under a SteamID nobody joined as.");
         }
 
         /// <summary>

@@ -27,6 +27,11 @@
       "displayName": "Facepunch.Steamworks 2.5.2",
       "description": "Facepunch.Steamworks 2.5.2 and Steam's native libraries for Windows, Linux and macOS. Import it only if your project does not already have Facepunch.Steamworks. The FishPunch Transport inspector has a button that does this for you.",
       "path": "Samples~/FacepunchSteamworks"
+    },
+    {
+      "displayName": "Identity Check",
+      "description": "A one-script test bench for Steam ticket authentication and Steam ID sharing: host, join by SteamID, rejoin, kick and refuse, with what each peer knows on screen. Run a build on two Steam accounts.",
+      "path": "Samples~/IdentityCheck"
     }
   ]
 }

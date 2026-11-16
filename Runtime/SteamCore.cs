@@ -15,6 +15,7 @@ namespace FishNet.Transporting.FishPunch
         RemoteConnectionState GetConnectionState(int connectionId);
         string GetConnectionAddress(int connectionId);
         bool TryGetSteamId(int connectionId, out ulong steamId);
+        bool TryGetConnectionId(ulong steamId, out int connectionId);
         bool StartConnection(bool server);
         bool StopConnection(bool server);
         bool StopConnection(int connectionId, bool immediately);

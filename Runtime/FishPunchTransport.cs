@@ -328,6 +328,11 @@ namespace FishNet.Transporting.FishPunch
         private ISteamCore _core;
         #endregion
 
+        /// <summary>
+        /// The Steam core, for FishPunch.Steam's own components such as the ticket authenticator.
+        /// </summary>
+        internal ISteamCore Core => _core;
+
         #region Initialization.
         /// <inheritdoc/>
         public override void Initialize(NetworkManager networkManager, int transportIndex)
@@ -386,6 +391,19 @@ namespace FishNet.Transporting.FishPunch
             steamId = UnsetSteamId;
 
             return _core is not null && _core.TryGetSteamId(connectionId, out steamId);
+        }
+
+        /// <summary>
+        /// Finds the client playing as a SteamID on the server.
+        /// </summary>
+        /// <param name="steamId">The SteamID64 to find.</param>
+        /// <param name="connectionId">The client's connection id, as FishNet's <c>NetworkConnection.ClientId</c> when this is the only transport.</param>
+        /// <returns>True when a client with that SteamID is connected to this server. The host's own client is found by this peer's SteamID.</returns>
+        public bool TryGetConnectionId(ulong steamId, out int connectionId)
+        {
+            connectionId = -1;
+
+            return steamId != UnsetSteamId && _core is not null && _core.TryGetConnectionId(steamId, out connectionId);
         }
 
         /// <inheritdoc/>

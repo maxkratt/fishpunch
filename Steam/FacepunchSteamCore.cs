@@ -66,6 +66,8 @@ namespace FishNet.Transporting.FishPunch
 
         public bool TryGetSteamId(int connectionId, out ulong steamId) => Server.TryGetSteamId(connectionId, out steamId);
 
+        public bool TryGetConnectionId(ulong steamId, out int connectionId) => Server.TryGetConnectionId(steamId, out connectionId);
+
         public bool StartConnection(bool server) => server ? Server.Start() : Client.Start();
 
         public bool StopConnection(bool server) => server ? Server.Stop() : Client.Stop();

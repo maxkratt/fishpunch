@@ -323,6 +323,26 @@ namespace FishNet.Transporting.FishPunch
         internal bool TryGetSteamId(int connectionId, out ulong steamId) => _steamIdsById.TryGetValue(connectionId, out steamId);
 
         /// <summary>
+        /// Finds the client playing as a SteamID. A short scan, since a server holds few clients and this is not called per message.
+        /// </summary>
+        internal bool TryGetConnectionId(ulong steamId, out int connectionId)
+        {
+            foreach (KeyValuePair<int, ulong> steamIdById in _steamIdsById)
+            {
+                if (steamIdById.Value != steamId)
+                    continue;
+
+                connectionId = steamIdById.Key;
+
+                return true;
+            }
+
+            connectionId = UnsetId;
+
+            return false;
+        }
+
+        /// <summary>
         /// Reads Steam's status of a remote client's link. The host's own client has none.
         /// </summary>
         internal bool TryGetLinkStatus(int connectionId, out SteamLinkStatus linkStatus)
