@@ -2,7 +2,7 @@
 
 A Steam Networking Sockets transport for [FishNet](https://github.com/FirstGearGames/FishNet), built on [Facepunch.Steamworks](https://github.com/Facepunch/Facepunch.Steamworks). Players host and join each other by SteamID through Valve's relay, dedicated servers run as Steam game servers behind a Fake IP, and two processes can also dial each other by IPv4 or IPv6 address.
 
-> **Status: transport features complete.** Every addressing mode works, with an admission filter, send tuning, Per-Connection Receive, link status, simulated lag and loss, and launch arguments.
+> **Status: transport features complete.** Every addressing mode works, with an admission filter, send tuning, Per-Connection Receive, link status, and simulated lag and loss.
 
 ## Requirements
 
@@ -85,14 +85,6 @@ Zero leaves Steam's own value. Steam keeps these for the whole process, so they 
 ### Simulated lag and loss
 
 `SetNetworkConditions(latencyMilliseconds, packetLoss)` has Steam delay and drop what this process sends. It affects every peer in the process, but never the host's own client, which does not cross Steam. FishNet's own latency simulator can run on top.
-
-### Launch arguments
-
-`ApplyCommandLineArguments()` reads `-addressing`, `-port`, `-bind`, `-address` and `-steamid`, written `-name value` or `-name=value`. Call it from a dedicated server's bootstrap before starting:
-
-```
-Server.x86_64 -batchmode -nographics -addressing ipaddress -port 7777 -bind 0.0.0.0
-```
 
 ## Tests
 

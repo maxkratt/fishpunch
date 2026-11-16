@@ -59,26 +59,6 @@ namespace FishNet.Transporting.FishPunch
         /// The value of a send setting that leaves Steam's own value alone.
         /// </summary>
         public const int UnsetSendSetting = 0;
-        /// <summary>
-        /// The launch argument that sets <see cref="GetPort"/>: <c>-port 27015</c>.
-        /// </summary>
-        public const string PortArgument = "port";
-        /// <summary>
-        /// The launch argument that sets <see cref="RemoteAddress"/>: <c>-address 203.0.113.7:27015</c>.
-        /// </summary>
-        public const string AddressArgument = "address";
-        /// <summary>
-        /// The launch argument that sets <see cref="RemoteSteamId"/>: <c>-steamid 76561198012345678</c>.
-        /// </summary>
-        public const string SteamIdArgument = "steamid";
-        /// <summary>
-        /// The launch argument that sets <see cref="BindAddress"/>: <c>-bind 0.0.0.0</c>.
-        /// </summary>
-        public const string BindArgument = "bind";
-        /// <summary>
-        /// The launch argument that sets <see cref="Addressing"/>: <c>-addressing steamid</c>, <c>ipaddress</c> or <c>fakeip</c>.
-        /// </summary>
-        public const string AddressingArgument = "addressing";
         #endregion
 
         #region Serialized.
@@ -339,49 +319,6 @@ namespace FishNet.Transporting.FishPunch
             linkStatus = default;
 
             return _core is not null && _core.TryGetServerLinkStatus(out linkStatus);
-        }
-
-        /// <summary>
-        /// Applies the process's launch arguments: <c>-port</c>, <c>-address</c>, <c>-steamid</c>, <c>-bind</c> and <c>-addressing</c>.
-        /// </summary>
-        /// <remarks>Call it before starting, such as from a dedicated server's bootstrap. The transport never reads the command line itself.</remarks>
-        public void ApplyCommandLineArguments() => ApplyCommandLineArguments(Environment.GetCommandLineArgs());
-
-        /// <summary>
-        /// Applies <paramref name="arguments"/> as launch arguments; see <see cref="ApplyCommandLineArguments()"/>.
-        /// </summary>
-        /// <remarks>Each argument may be written <c>-name value</c>, <c>-name=value</c>, <c>--name value</c> or <c>--name=value</c>.</remarks>
-        public void ApplyCommandLineArguments(string[] arguments)
-        {
-            if (FishPunchCommandLine.TryGetValue(arguments, AddressingArgument, out string addressingText))
-            {
-                if (Enum.TryParse(addressingText, ignoreCase: true, out FishPunchAddressing addressing) && Enum.IsDefined(typeof(FishPunchAddressing), addressing))
-                    _addressing = addressing;
-                else
-                    NetworkManager.LogError($"The launch argument [{AddressingArgument}] value [{addressingText}] is not steamid, ipaddress or fakeip.");
-            }
-
-            if (FishPunchCommandLine.TryGetValue(arguments, PortArgument, out string portText))
-            {
-                if (ushort.TryParse(portText, out ushort port))
-                    _port = port;
-                else
-                    NetworkManager.LogError($"The launch argument [{PortArgument}] value [{portText}] is not a port.");
-            }
-
-            if (FishPunchCommandLine.TryGetValue(arguments, AddressArgument, out string address))
-                RemoteAddress = address;
-
-            if (FishPunchCommandLine.TryGetValue(arguments, BindArgument, out string bindAddress))
-                BindAddress = bindAddress;
-
-            if (FishPunchCommandLine.TryGetValue(arguments, SteamIdArgument, out string steamIdText))
-            {
-                if (ulong.TryParse(steamIdText, out ulong steamId))
-                    _remoteSteamId = steamId;
-                else
-                    NetworkManager.LogError($"The launch argument [{SteamIdArgument}] value [{steamIdText}] is not a SteamID64.");
-            }
         }
 
         #region Private.

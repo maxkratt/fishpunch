@@ -8,8 +8,7 @@ Filtering, send tuning, link status and per-connection receive.
 - `TryGetLinkStatus` and `TryGetServerLinkStatus` return a `SteamLinkStatus`. `GetPacketLoss` on a client reads it twice a second.
 - `RefusedReliableSendCount` and `RefusedUnreliableSendCount` count what Steam refused.
 - `SetNetworkConditions` simulates latency and loss through Steam.
-- `ApplyCommandLineArguments` reads `-addressing`, `-port`, `-bind`, `-address` and `-steamid`.
-- Play mode tests for an 8 MiB world state sent in one frame, the admission filter, link status, and Per-Connection Receive in the channel and two-client cases. Edit mode tests for launch arguments and the settings.
+- Play mode tests for an 8 MiB world state sent in one frame, the admission filter, link status, and Per-Connection Receive in the channel and two-client cases. Edit mode tests for the settings.
 
 Fake IP and naming.
 - Fake IP servers: the server asks Steam for one fake port and listens behind the relay. A grant that arrives late, as on a game server still logging on, is still applied, and an unanswered request is read back after five seconds.
