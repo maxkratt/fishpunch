@@ -1,26 +1,42 @@
 using System;
-using FishNet.Managing;
 using Steamworks;
 
 namespace FishNet.Transporting.FishPunch
 {
     /// <summary>
-    /// The Steam side of <see cref="FishPunchTransport"/>, over Facepunch.Steamworks.
+    /// The Steam side of <see cref="FishPunchTransport"/>, over Facepunch.Steamworks: a server socket and a client socket.
     /// </summary>
     /// <remarks>
-    /// Initial skeleton: checks Steam and reports its status without opening sockets yet.
+    /// The game owns Steam: the transport never initializes, pumps or shuts it down, and makes no Steam call once it is down, since some
+    /// Facepunch calls after a shutdown crash the process rather than throw.
     /// </remarks>
     internal sealed class FacepunchSteamCore : ISteamCore
     {
-        private readonly FishPunchTransport _transport;
+        internal FacepunchSteamCore(FishPunchTransport transport)
+        {
+            Server = new SteamServerSocket(transport, this);
+            Client = new SteamClientSocket(transport, this);
+        }
 
-        internal FacepunchSteamCore(FishPunchTransport transport) => _transport = transport;
+        internal SteamServerSocket Server { get; }
+
+        internal SteamClientSocket Client { get; }
 
         /// <summary>
         /// True when the game has not initialized Steam, or has shut it down: no Steam call may be made.
         /// </summary>
-        /// <remarks>The game owns Steam, and some Facepunch calls after its shutdown crash the process rather than throw.</remarks>
         internal static bool IsSteamShutDown() => !SteamClient.IsValid && !SteamServer.IsValid;
+
+        /// <summary>
+        /// Gets this peer's own SteamID64 from whichever Steam interface is up, the client's first.
+        /// </summary>
+        internal static ulong GetOwnSteamId()
+        {
+            if (SteamClient.IsValid)
+                return SteamClient.SteamId.Value;
+
+            return SteamServer.IsValid ? SteamServer.SteamId.Value : FishPunchTransport.UnsetSteamId;
+        }
 
         /// <summary>
         /// Reads Steam's status for the inspector and diagnostics. Each call allocates the player's name, so poll it, do not call it every frame.
@@ -39,41 +55,47 @@ namespace FishNet.Transporting.FishPunch
             return new SteamStatus(false, false, 0, null, 0);
         }
 
-        public LocalConnectionState GetConnectionState(bool server) => LocalConnectionState.Stopped;
+        public LocalConnectionState GetConnectionState(bool server) => server ? Server.State : Client.State;
 
-        public RemoteConnectionState GetConnectionState(int connectionId) => RemoteConnectionState.Stopped;
+        public RemoteConnectionState GetConnectionState(int connectionId) => Server.GetConnectionState(connectionId);
 
-        public string GetConnectionAddress(int connectionId) => string.Empty;
+        public string GetConnectionAddress(int connectionId) => Server.GetConnectionAddress(connectionId);
 
-        public bool StartConnection(bool server)
+        public bool TryGetSteamId(int connectionId, out ulong steamId) => Server.TryGetSteamId(connectionId, out steamId);
+
+        public bool StartConnection(bool server) => server ? Server.Start() : Client.Start();
+
+        public bool StopConnection(bool server) => server ? Server.Stop() : Client.Stop();
+
+        public bool StopConnection(int connectionId, bool immediately) => Server.StopConnection(connectionId, immediately);
+
+        public void Shutdown()
         {
-            if (IsSteamShutDown())
-            {
-                _transport.NetworkManager.LogError("Steam is not initialized. Call SteamClient.Init, or SteamServer.Init for a dedicated server, before starting FishPunch.");
-
-                return false;
-            }
-
-            _transport.NetworkManager.LogError("FishPunch's sockets are not implemented yet.");
-
-            return false;
+            Client.Stop();
+            Server.Stop();
         }
 
-        public bool StopConnection(bool server) => false;
+        public void IterateIncoming(bool asServer)
+        {
+            if (asServer)
+                Server.IterateIncoming();
+            else
+                Client.IterateIncoming();
+        }
 
-        public bool StopConnection(int connectionId, bool immediately) => false;
+        public void IterateOutgoing(bool asServer)
+        {
+            if (asServer)
+                Server.IterateOutgoing();
+            else
+                Client.IterateOutgoing();
+        }
 
-        public void Shutdown() { }
+        public void SendToServer(byte channelId, ArraySegment<byte> segment) => Client.Send(channelId, segment);
 
-        public void IterateIncoming(bool asServer) { }
+        public void SendToClient(byte channelId, ArraySegment<byte> segment, int connectionId) => Server.Send(channelId, segment, connectionId);
 
-        public void IterateOutgoing(bool asServer) { }
-
-        public void SendToServer(byte channelId, ArraySegment<byte> segment) { }
-
-        public void SendToClient(byte channelId, ArraySegment<byte> segment, int connectionId) { }
-
-        public bool IsLocalTransport(int connectionId) => false;
+        public bool IsLocalTransport(int connectionId) => connectionId != SteamServerSocket.UnsetId && connectionId == Server.LoopbackId;
 
         public float GetPacketLoss(bool asServer) => 0f;
     }

@@ -2,7 +2,7 @@
 
 A Steam Networking Sockets transport for [FishNet](https://github.com/FirstGearGames/FishNet), built on [Facepunch.Steamworks](https://github.com/Facepunch/Facepunch.Steamworks). Players host and join each other by SteamID through Valve's relay, dedicated servers run as Steam game servers behind a Fake IP, and two processes can also dial each other by IPv4 or IPv6 address.
 
-> **Status: package skeleton.** The package installs, finds or imports Facepunch.Steamworks, and shows Steam's status in the inspector. Sockets are not implemented yet, so starting a server or client logs an error.
+> **Status: SteamID and IP address.** Servers and clients connect through Steam, and a host's own client joins in process. Fake IP servers are not implemented yet, so starting one logs an error.
 
 ## Requirements
 
@@ -35,6 +35,24 @@ Steamworks.NET cannot share a project with Facepunch.Steamworks, since both decl
 
 The transport never initializes, pumps or shuts down Steam. Your game does: `SteamClient.Init(appId, false)` before the first start and `SteamClient.RunCallbacks()` every frame, or `SteamServer.Init(...)` on a dedicated server. Shut Steam down only when the game quits.
 
+## Connecting
+
+Pick **Addressing** on the transport:
+
+| Addressing | Server | Client sets |
+| --- | --- | --- |
+| **Steam ID** | Listens on Valve's relay, on the virtual port **Port**. No port forwarding. | **Server SteamID**, the host's SteamID64. |
+| **IP Address** | Listens on **Bind Address** and **Port**. Empty listens on every IPv4 and IPv6 interface, `localhost` on 127.0.0.1. | **Server Address**, such as `203.0.113.7:27015` or `[2001:db8::7]:27015`. A missing port uses **Port**. |
+| **Fake IP** | Not implemented yet. | **Server Address**, the Fake IP Steam gave the server. |
+
+FishNet's `SetClientAddress` sets the Server SteamID when Addressing is Steam ID, and the Server Address otherwise. A host that starts its server and then its client joins in process, without Steam carrying its traffic.
+
+On the server, `GetConnectionAddress(clientId)` returns the client's SteamID64 as Steam authenticated it, and `TryGetSteamId(clientId, out ulong steamId)` returns it as a number. The host's own client reports the host's SteamID.
+
+### Packet sizes
+
+The reliable channel's MTU is 16 KiB less one byte, and the unreliable one's 1199 bytes. FishNet splits anything larger itself. FishNet sizes each connection's send bundles by the MTU, so a larger one would cost memory for every client.
+
 ## Tests
 
 The edit mode tests (`FishPunch.Tests.Editor`) run in the Test Runner when the package is listed under `testables` in `Packages/manifest.json`:
@@ -42,6 +60,8 @@ The edit mode tests (`FishPunch.Tests.Editor`) run in the Test Runner when the p
 ```json
 "testables": ["com.maxkratt.fishpunch"]
 ```
+
+The play mode tests (`FishPunch.Tests.Runtime`) also need `FISHPUNCH_FACEPUNCH` and the Steam client running. They start Steam as Spacewar (480) if nothing else has, never shut it down, and drive bare transports rather than NetworkManagers, since FishNet keeps one NetworkManager per process. Every peer runs on your one account, so remote clients join by IP address on the loopback. They are skipped when Steam is not running.
 
 ## Licence
 

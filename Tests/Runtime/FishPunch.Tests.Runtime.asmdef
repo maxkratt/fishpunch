@@ -1,0 +1,34 @@
+{
+    "name": "FishPunch.Tests.Runtime",
+    "rootNamespace": "FishNet.Transporting.FishPunch.Tests",
+    "references": [
+        "FishNet.Runtime",
+        "FishPunch.Runtime",
+        "FishPunch.Steam",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor",
+        "LinuxStandalone64",
+        "macOSStandalone",
+        "WindowsStandalone32",
+        "WindowsStandalone64"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll",
+        "Facepunch.Steamworks.Win64.dll",
+        "Facepunch.Steamworks.Win32.dll",
+        "Facepunch.Steamworks.Posix.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS",
+        "FISHPUNCH_FACEPUNCH"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -22,13 +22,14 @@ namespace FishNet.Transporting.FishPunch
         /// </summary>
         public const int HeaderBytes = 1;
         /// <summary>
-        /// The largest message Steam sends, the header included.
+        /// The largest reliable payload one message carries; FishNet splits larger packets into pieces of this size.
         /// </summary>
-        public const int MaximumSteamMessageBytes = 512 * 1024;
-        /// <summary>
-        /// The largest reliable payload one message carries; FishNet splits larger packets.
-        /// </summary>
-        public const int ReliableMtu = MaximumSteamMessageBytes - HeaderBytes;
+        /// <remarks>
+        /// Steam takes messages up to 512 KiB, but FishNet gives every connection a send bundle of this size (two, with its send-last bundle),
+        /// so a large value costs memory per client: 1 MiB, as FishyFacepunch uses, is 2 MiB per client. Steam fragments reliable messages
+        /// itself, so 16 KiB costs FishNet's split header only once per 16 KiB of a large message.
+        /// </remarks>
+        public const int ReliableMtu = 16 * 1024 - HeaderBytes;
         /// <summary>
         /// The largest unreliable payload one message carries. Steam fragments longer unreliable messages, and losing one fragment loses the message.
         /// </summary>
@@ -199,6 +200,19 @@ namespace FishNet.Transporting.FishPunch
         /// <param name="connectionId">The client's connection id.</param>
         /// <returns>The SteamID64, or an empty string when the client is unknown.</returns>
         public override string GetConnectionAddress(int connectionId) => _core?.GetConnectionAddress(connectionId) ?? string.Empty;
+
+        /// <summary>
+        /// Gets a client's Steam-authenticated SteamID64 on the server. The host's own client reports this peer's SteamID.
+        /// </summary>
+        /// <param name="connectionId">The client's connection id, as FishNet's <c>NetworkConnection.ClientId</c>.</param>
+        /// <param name="steamId">The SteamID64.</param>
+        /// <returns>True when the client is connected to this server.</returns>
+        public bool TryGetSteamId(int connectionId, out ulong steamId)
+        {
+            steamId = UnsetSteamId;
+
+            return _core is not null && _core.TryGetSteamId(connectionId, out steamId);
+        }
 
         /// <inheritdoc/>
         public override bool IsLocalTransport(int connectionId) => _core?.IsLocalTransport(connectionId) ?? false;

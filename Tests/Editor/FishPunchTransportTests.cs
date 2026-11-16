@@ -55,7 +55,7 @@ namespace FishNet.Transporting.FishPunch.Tests
         [Test]
         public void GetMTU_LeavesRoomForTheHeader()
         {
-            Assert.That(_transport.GetMTU((byte)Channel.Reliable), Is.EqualTo(512 * 1024 - FishPunchTransport.HeaderBytes));
+            Assert.That(_transport.GetMTU((byte)Channel.Reliable), Is.EqualTo(16 * 1024 - FishPunchTransport.HeaderBytes));
             Assert.That(_transport.GetMTU((byte)Channel.Unreliable), Is.EqualTo(1200 - FishPunchTransport.HeaderBytes));
         }
 
