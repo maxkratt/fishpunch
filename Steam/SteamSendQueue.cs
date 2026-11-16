@@ -20,7 +20,7 @@ namespace FishNet.Transporting.FishPunch
         /// <summary>
         /// The send buffer, in bytes, each connection opened from now on has. Set from the transport at each start.
         /// </summary>
-        public int SendBufferBytes = SteamSettings.DefaultSendBufferBytes;
+        public int SendBufferBytes = FishPunchTransport.DefaultSendBufferBytes;
         /// <summary>
         /// Reliable messages Steam refused in the last flush, for the socket to close their links.
         /// </summary>
@@ -52,6 +52,22 @@ namespace FishNet.Transporting.FishPunch
                 QueueReliable(steamConnection, payload);
             else
                 SendUnreliable(steamConnection, payload);
+        }
+
+        /// <summary>
+        /// The reliable bytes held back for one connection, waiting for room in Steam's send buffer.
+        /// </summary>
+        public int GetQueuedReliableBytes(SteamConnection steamConnection)
+        {
+            if (!_queuedReliableSends.TryGetValue(steamConnection, out Queue<QueuedSend> queuedSends))
+                return 0;
+
+            int queuedBytes = 0;
+
+            foreach (QueuedSend queuedSend in queuedSends)
+                queuedBytes += queuedSend.MessageBytes;
+
+            return queuedBytes;
         }
 
         /// <summary>

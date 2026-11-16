@@ -2,7 +2,7 @@
 
 A Steam Networking Sockets transport for [FishNet](https://github.com/FirstGearGames/FishNet), built on [Facepunch.Steamworks](https://github.com/Facepunch/Facepunch.Steamworks). Players host and join each other by SteamID through Valve's relay, dedicated servers run as Steam game servers behind a Fake IP, and two processes can also dial each other by IPv4 or IPv6 address.
 
-> **Status: all addressing modes.** Servers and clients connect by SteamID, IP address or Fake IP, and a host's own client joins in process.
+> **Status: transport features complete.** Every addressing mode works, with an admission filter, send tuning, Per-Connection Receive, link status, simulated lag and loss, and launch arguments.
 
 ## Requirements
 
@@ -54,6 +54,45 @@ On the server, `GetConnectionAddress(clientId)` returns the client's SteamID64 a
 ### Packet sizes
 
 The reliable channel's MTU is 16 KiB less one byte, and the unreliable one's 1199 bytes. FishNet splits anything larger itself. FishNet sizes each connection's send bundles by the MTU, so a larger one would cost memory for every client.
+
+## Running a server
+
+### Who may join
+
+`ConnectingClientFilter` is asked about every client before FishNet hears of it, with the SteamID Steam authenticated:
+
+```csharp
+transport.ConnectingClientFilter = steamId => !bannedSteamIds.Contains(steamId);
+```
+
+A refused client's start ends stopped. The host's own client is never asked, and a filter that throws refuses the client. A full server refuses at the same point.
+
+### Send tuning
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| **Send Rate Minimum Bytes Per Second** | 256 KiB/s | The rate Steam never sends slower than. A Steam ID server sends at this rate, so Steam's own 128 KiB/s makes large messages crawl. |
+| **Send Rate Maximum Bytes Per Second** | 4 MiB/s | The rate Steam never sends faster than. |
+| **Send Buffer Bytes** | 2 MiB | What Steam may hold queued per connection. FishPunch holds back reliable messages that would overflow it and releases them as it drains. |
+| **Per Connection Receive** | Off | Receives each client through its own call. Facepunch's socket-wide receive allocates per message under IL2CPP, and this does not. |
+
+Zero leaves Steam's own value. Steam keeps these for the whole process, so they also apply to any other Steam connection the game makes. `RefusedReliableSendCount` above zero means a link closed because Steam refused a reliable message: raise the send buffer.
+
+### Link status
+
+`TryGetLinkStatus(clientId, out SteamLinkStatus)` on the server, and `TryGetServerLinkStatus(out SteamLinkStatus)` on a client, read Steam's ping, quality each way, rates, and the bytes Steam and FishPunch hold queued. Each read allocates inside Facepunch, so read a few times a second. FishNet's `GetPacketLoss` on a client reads it twice a second; on the server it is 0, since one figure cannot stand for every client.
+
+### Simulated lag and loss
+
+`SetNetworkConditions(latencyMilliseconds, packetLoss)` has Steam delay and drop what this process sends. It affects every peer in the process, but never the host's own client, which does not cross Steam. FishNet's own latency simulator can run on top.
+
+### Launch arguments
+
+`ApplyCommandLineArguments()` reads `-addressing`, `-port`, `-bind`, `-address` and `-steamid`, written `-name value` or `-name=value`. Call it from a dedicated server's bootstrap before starting:
+
+```
+Server.x86_64 -batchmode -nographics -addressing ipaddress -port 7777 -bind 0.0.0.0
+```
 
 ## Tests
 

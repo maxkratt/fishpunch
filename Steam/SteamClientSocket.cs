@@ -53,6 +53,49 @@ namespace FishNet.Transporting.FishPunch
         internal bool IsLoopback => _isLoopback;
 
         /// <summary>
+        /// The unreliable messages Steam refused on this client's link.
+        /// </summary>
+        internal long RefusedUnreliableSendCount => _sendQueue.RefusedUnreliableSendCount;
+
+        /// <summary>
+        /// How often <see cref="GetPacketLoss"/> reads Steam's status again, since each read allocates.
+        /// </summary>
+        private static readonly long PacketLossRefreshTicks = Stopwatch.Frequency / 2;
+        private long _nextPacketLossReadTimestamp;
+        private float _packetLoss;
+
+        /// <summary>
+        /// Reads Steam's status of this client's link to its server. The host's own client has none.
+        /// </summary>
+        internal bool TryGetLinkStatus(out SteamLinkStatus linkStatus)
+        {
+            linkStatus = default;
+
+            if (_isLoopback || _connectionManager is null || _state != LocalConnectionState.Started)
+                return false;
+
+            SteamConnection steamConnection = _connectionManager.Connection;
+
+            return SteamSettings.TryReadLinkStatus(steamConnection, _sendQueue.GetQueuedReliableBytes(steamConnection), out linkStatus);
+        }
+
+        /// <summary>
+        /// The share of packets lost on the way from the server, from Steam's status read at most twice a second.
+        /// </summary>
+        internal float GetPacketLoss()
+        {
+            long now = Stopwatch.GetTimestamp();
+
+            if (now < _nextPacketLossReadTimestamp)
+                return _packetLoss;
+
+            _nextPacketLossReadTimestamp = now + PacketLossRefreshTicks;
+            _packetLoss = TryGetLinkStatus(out SteamLinkStatus linkStatus) ? linkStatus.LocalPacketLoss : 0f;
+
+            return _packetLoss;
+        }
+
+        /// <summary>
         /// The number of reliable messages Steam refused, each of which closed the link.
         /// </summary>
         internal long RefusedReliableSendCount { get; private set; }
@@ -181,7 +224,7 @@ namespace FishNet.Transporting.FishPunch
 
         private bool Dial()
         {
-            _sendQueue.SendBufferBytes = SteamSettings.DefaultSendBufferBytes;
+            _sendQueue.SendBufferBytes = SteamSettings.GetSendBufferBytes(_transport);
             _connectionManager = Connect();
 
             if (_connectionManager is not null)

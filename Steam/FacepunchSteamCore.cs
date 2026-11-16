@@ -12,8 +12,11 @@ namespace FishNet.Transporting.FishPunch
     /// </remarks>
     internal sealed class FacepunchSteamCore : ISteamCore
     {
+        private readonly FishPunchTransport _transport;
+
         internal FacepunchSteamCore(FishPunchTransport transport)
         {
+            _transport = transport;
             Server = new SteamServerSocket(transport, this);
             Client = new SteamClientSocket(transport, this);
         }
@@ -97,6 +100,20 @@ namespace FishNet.Transporting.FishPunch
 
         public bool IsLocalTransport(int connectionId) => connectionId != SteamServerSocket.UnsetId && connectionId == Server.LoopbackId;
 
-        public float GetPacketLoss(bool asServer) => 0f;
+        /// <summary>
+        /// The client's loss from Steam's view of its link. The server reports 0: one figure cannot stand for every client, so read each with
+        /// <see cref="FishPunchTransport.TryGetLinkStatus"/>.
+        /// </summary>
+        public float GetPacketLoss(bool asServer) => asServer ? 0f : Client.GetPacketLoss();
+
+        public bool TryGetLinkStatus(int connectionId, out SteamLinkStatus linkStatus) => Server.TryGetLinkStatus(connectionId, out linkStatus);
+
+        public bool TryGetServerLinkStatus(out SteamLinkStatus linkStatus) => Client.TryGetLinkStatus(out linkStatus);
+
+        public long RefusedReliableSendCount => Server.RefusedReliableSendCount + Client.RefusedReliableSendCount;
+
+        public long RefusedUnreliableSendCount => Server.RefusedUnreliableSendCount + Client.RefusedUnreliableSendCount;
+
+        public void ApplyNetworkConditions() => SteamSettings.ApplyNetworkConditions(_transport);
     }
 }

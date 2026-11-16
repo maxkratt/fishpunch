@@ -1,5 +1,6 @@
 using FishNet.Managing;
 using Steamworks;
+using Steamworks.Data;
 using SteamConnection = Steamworks.Data.Connection;
 
 namespace FishNet.Transporting.FishPunch
@@ -13,20 +14,6 @@ namespace FishNet.Transporting.FishPunch
     /// </remarks>
     internal static class SteamSettings
     {
-        /// <summary>
-        /// How much Steam may hold queued per connection. Steam's own default is 512 KiB; a late-join snapshot can need more.
-        /// </summary>
-        internal const int DefaultSendBufferBytes = 2 * 1024 * 1024;
-        /// <summary>
-        /// The rate Steam never sends slower than on one connection. A server listening by Steam ID sends every client at this rate rather
-        /// than the maximum, so Steam's 128 KiB/s default makes large messages crawl there.
-        /// </summary>
-        internal const int DefaultSendRateMinimumBytesPerSecond = 256 * 1024;
-        /// <summary>
-        /// The rate Steam never sends faster than on one connection. Steam's own default is 256 KiB/s.
-        /// </summary>
-        internal const int DefaultSendRateMaximumBytesPerSecond = 4 * 1024 * 1024;
-
         /// <summary>
         /// The two lanes' priorities: equal, so neither starves the other.
         /// </summary>
@@ -60,9 +47,54 @@ namespace FishNet.Transporting.FishPunch
             if (transport.IdleTimeoutSeconds > 0)
                 SteamNetworkingUtils.Timeout = transport.IdleTimeoutSeconds * 1000;
 
-            SteamNetworkingUtils.SendRateMin = DefaultSendRateMinimumBytesPerSecond;
-            SteamNetworkingUtils.SendRateMax = DefaultSendRateMaximumBytesPerSecond;
-            SteamNetworkingUtils.SendBufferSize = DefaultSendBufferBytes;
+            if (transport.SendRateMinimumBytesPerSecond != FishPunchTransport.UnsetSendSetting)
+                SteamNetworkingUtils.SendRateMin = transport.SendRateMinimumBytesPerSecond;
+
+            if (transport.SendRateMaximumBytesPerSecond != FishPunchTransport.UnsetSendSetting)
+                SteamNetworkingUtils.SendRateMax = transport.SendRateMaximumBytesPerSecond;
+
+            if (transport.SendBufferBytes != FishPunchTransport.UnsetSendSetting)
+                SteamNetworkingUtils.SendBufferSize = transport.SendBufferBytes;
+
+            ApplyNetworkConditions(transport);
+
+            return true;
+        }
+
+        /// <summary>
+        /// The send buffer Steam gives each connection, which the send queue budgets against.
+        /// </summary>
+        internal static int GetSendBufferBytes(FishPunchTransport transport) =>
+            transport.SendBufferBytes != FishPunchTransport.UnsetSendSetting ? transport.SendBufferBytes : SteamNetworkingUtils.SendBufferSize;
+
+        /// <summary>
+        /// Writes the transport's simulated latency and loss into Steam, if Steam is up.
+        /// </summary>
+        internal static void ApplyNetworkConditions(FishPunchTransport transport)
+        {
+            if (FacepunchSteamCore.IsSteamShutDown())
+                return;
+
+            SteamNetworkingUtils.FakeSendPacketLag = transport.SimulatedLatencyMilliseconds;
+            SteamNetworkingUtils.FakeSendPacketLoss = transport.SimulatedPacketLoss * 100f;
+        }
+
+        /// <summary>
+        /// Reads Steam's status of a link, adding what FishPunch's own send queue holds back.
+        /// </summary>
+        /// <remarks>Facepunch allocates on every status read.</remarks>
+        internal static bool TryReadLinkStatus(SteamConnection steamConnection, int queuedReliableBytes, out SteamLinkStatus linkStatus)
+        {
+            linkStatus = default;
+
+            if (FacepunchSteamCore.IsSteamShutDown())
+                return false;
+
+            ConnectionStatus connectionStatus = steamConnection.QuickStatus();
+
+            linkStatus = new SteamLinkStatus(connectionStatus.Ping, connectionStatus.ConnectionQualityLocal, connectionStatus.ConnectionQualityRemote,
+                connectionStatus.OutBytesPerSec, connectionStatus.InBytesPerSec, connectionStatus.PendingReliable, connectionStatus.PendingUnreliable,
+                connectionStatus.SentUnackedReliable, queuedReliableBytes);
 
             return true;
         }

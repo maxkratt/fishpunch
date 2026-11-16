@@ -1,6 +1,16 @@
 # Changelog
 
 ## FishPunch 0.1.0
+Filtering, send tuning, link status and per-connection receive.
+- `ConnectingClientFilter` lets the server refuse a client by SteamID before FishNet hears of it.
+- Send rate floor and ceiling and the send buffer are settings on the component, with zero leaving Steam's value. The send queue budgets against the configured buffer.
+- Per-Connection Receive reads each client through its own `ConnectionManager`, avoiding Facepunch's per-message allocation under IL2CPP.
+- `TryGetLinkStatus` and `TryGetServerLinkStatus` return a `SteamLinkStatus`. `GetPacketLoss` on a client reads it twice a second.
+- `RefusedReliableSendCount` and `RefusedUnreliableSendCount` count what Steam refused.
+- `SetNetworkConditions` simulates latency and loss through Steam.
+- `ApplyCommandLineArguments` reads `-addressing`, `-port`, `-bind`, `-address` and `-steamid`.
+- Play mode tests for an 8 MiB world state sent in one frame, the admission filter, link status, and Per-Connection Receive in the channel and two-client cases. Edit mode tests for launch arguments and the settings.
+
 Fake IP and naming.
 - Fake IP servers: the server asks Steam for one fake port and listens behind the relay. A grant that arrives late, as on a game server still logging on, is still applied, and an unanswered request is read back after five seconds.
 - `FishPunchTransport.FakeAddress` and `OnFakeAddressChanged` give the game the address to advertise. The inspector shows it.

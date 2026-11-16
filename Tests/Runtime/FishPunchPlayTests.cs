@@ -66,6 +66,23 @@ namespace FishNet.Transporting.FishPunch.Tests
         /// The first byte of the farewell a server sends before it kicks a client.
         /// </summary>
         private const byte FarewellMarker = 0xFA;
+        /// <summary>
+        /// The first byte of a bulk piece's payload.
+        /// </summary>
+        private const byte BulkMarker = 0xB0;
+        /// <summary>
+        /// The first byte of a tick's payload.
+        /// </summary>
+        private const byte TickMarker = 0x71;
+        /// <summary>
+        /// The size of the world state the bulk case sends, in bytes: four times the default send buffer, so the send queue has to hold most
+        /// of it back.
+        /// </summary>
+        private const int BulkBytes = 8 * 1024 * 1024;
+        /// <summary>
+        /// The longest the bulk case waits for its world state, in seconds.
+        /// </summary>
+        private const float BulkWaitSeconds = 45f;
 
         /// <summary>
         /// Every peer the case created, destroyed at teardown.
@@ -282,9 +299,10 @@ namespace FishNet.Transporting.FishPunch.Tests
         /// <returns>The coroutine driving the case.</returns>
         [UnityTest]
         [Timeout(60000)]
-        public IEnumerator TwoClients_OneLeaves_TheOtherKeepsItsLink()
+        public IEnumerator TwoClients_OneLeaves_TheOtherKeepsItsLink([Values(false, true)] bool isPerConnectionReceive)
         {
             TestPeer server = NewPeer("FishPunchServer");
+            server.Transport.PerConnectionReceive = isPerConnectionReceive;
             TestPeer firstClient = NewPeer("FishPunchFirstClient");
             TestPeer secondClient = NewPeer("FishPunchSecondClient");
 
@@ -371,9 +389,10 @@ namespace FishNet.Transporting.FishPunch.Tests
         /// <remarks>Every unreliable message is expected to arrive, which holds on the loopback the case runs on, not on a real network.</remarks>
         [UnityTest]
         [Timeout(60000)]
-        public IEnumerator Channels_SentBothWays_EachArrivesOnItsChannelAndReliableInOrder([Values(false, true)] bool isHostOwnClient)
+        public IEnumerator Channels_SentBothWays_EachArrivesOnItsChannelAndReliableInOrder([Values(false, true)] bool isHostOwnClient, [Values(false, true)] bool isPerConnectionReceive)
         {
             TestPeer server = NewPeer("FishPunchServer");
+            server.Transport.PerConnectionReceive = isPerConnectionReceive;
             TestPeer client = server;
 
             if (isHostOwnClient)
@@ -407,6 +426,128 @@ namespace FishNet.Transporting.FishPunch.Tests
 
             AssertSequencedDelivery(server.ServerReceived, "client to server");
             AssertSequencedDelivery(client.ClientReceived, "server to client");
+        }
+
+        /// <summary>
+        /// A world state far larger than Steam's send buffer, sent in one frame as FishNet would split it, arrives whole and in order while
+        /// unreliable ticks keep flowing both ways, and Steam refuses nothing.
+        /// </summary>
+        /// <param name="isPerConnectionReceive">Whether the server receives each client through its own call.</param>
+        /// <returns>The coroutine driving the case.</returns>
+        [UnityTest]
+        [Timeout(120000)]
+        public IEnumerator BulkWorldState_SentInOneFrame_ArrivesWholeWhileTicksFlow([Values(false, true)] bool isPerConnectionReceive)
+        {
+            TestPeer server = NewPeer("FishPunchServer");
+            TestPeer client = NewPeer("FishPunchClient");
+            server.Transport.PerConnectionReceive = isPerConnectionReceive;
+
+            yield return StartServerAndRemoteClient(server, client);
+
+            int clientId = server.LastStartedRemoteId;
+            int pieceBytes = server.Transport.GetMTU((byte)Channel.Reliable);
+            int pieceCount = (BulkBytes + pieceBytes - 1) / pieceBytes;
+
+            for (int index = 0; index < pieceCount; index++)
+            {
+                byte[] piece = new byte[pieceBytes];
+                piece[0] = BulkMarker;
+                BitConverter.TryWriteBytes(new Span<byte>(piece, 1, 4), index);
+                server.Transport.SendToClient((byte)Channel.Reliable, new ArraySegment<byte>(piece), clientId);
+            }
+
+            Assert.IsTrue(server.Transport.TryGetLinkStatus(clientId, out SteamLinkStatus queuedStatus), "The server could not read its client's link status.");
+            Assert.That(queuedStatus.QueuedReliableBytes, Is.GreaterThan(0), "The whole world state went to Steam at once, past its send buffer.");
+
+            int ticksSent = 0;
+            int ticksReceivedDuringBulk = 0;
+            float deadlineSeconds = Time.realtimeSinceStartup + BulkWaitSeconds;
+
+            while (CountBulk(client.ClientReceived) < pieceCount && Time.realtimeSinceStartup < deadlineSeconds)
+            {
+                byte[] tick = { TickMarker, (byte)ticksSent };
+                server.Transport.SendToClient((byte)Channel.Unreliable, new ArraySegment<byte>(tick), clientId);
+                client.Transport.SendToServer((byte)Channel.Unreliable, new ArraySegment<byte>(tick));
+                ticksSent++;
+
+                yield return PumpFrame();
+
+                if (CountBulk(client.ClientReceived) < pieceCount)
+                    ticksReceivedDuringBulk = client.ClientReceived.FindAll(message => message.Bytes.Length == 2 && message.Bytes[0] == TickMarker).Count;
+            }
+
+            List<TestMessage> pieces = client.ClientReceived.FindAll(IsBulk);
+            Assert.AreEqual(pieceCount, pieces.Count, $"Only [{pieces.Count}] of [{pieceCount}] world state pieces arrived within {BulkWaitSeconds} s.");
+
+            for (int i = 0; i < pieces.Count; i++)
+                Assert.AreEqual(i, BitConverter.ToInt32(pieces[i].Bytes, 1), $"The world state piece at position [{i}] arrived out of order.");
+
+            Assert.That(ticksReceivedDuringBulk, Is.GreaterThan(0), "No unreliable tick reached the client while the world state was in flight.");
+            Assert.AreEqual(0, server.Transport.RefusedReliableSendCount, "Steam refused a reliable message.");
+            Assert.AreEqual(LocalConnectionState.Started, client.Transport.GetConnectionState(false), "The client's link dropped during the world state.");
+        }
+
+        /// <summary>
+        /// A server whose ConnectingClientFilter refuses a SteamID never admits that client, and the client's start ends stopped.
+        /// </summary>
+        /// <returns>The coroutine driving the case.</returns>
+        [UnityTest]
+        [Timeout(60000)]
+        public IEnumerator ConnectingClientFilter_RefusesAClient_ItIsNeverAdmitted()
+        {
+            TestPeer server = NewPeer("FishPunchServer");
+            TestPeer client = NewPeer("FishPunchClient");
+            ulong askedSteamId = FishPunchTransport.UnsetSteamId;
+            server.Transport.ConnectingClientFilter = steamId =>
+            {
+                askedSteamId = steamId;
+
+                return false;
+            };
+
+            ushort port = ProbeFreeUdpPort();
+            server.Transport.Addressing = FishPunchAddressing.IpAddress;
+            server.Transport.BindAddress = "localhost";
+            server.Transport.SetPort(port);
+            Assert.IsTrue(server.Transport.StartConnection(true), "The server would not start.");
+
+            client.Transport.Addressing = FishPunchAddressing.IpAddress;
+            client.Transport.RemoteAddress = $"127.0.0.1:{port}";
+            Assert.IsTrue(client.Transport.StartConnection(false), "The client would not start.");
+
+            yield return WaitUntil(() => client.Transport.GetConnectionState(false) == LocalConnectionState.Stopped);
+
+            Assert.AreEqual(SteamClient.SteamId.Value, askedSteamId, "The filter was not asked about the client's SteamID.");
+            Assert.AreEqual(LocalConnectionState.Stopped, client.Transport.GetConnectionState(false), "The refused client never stopped.");
+            Assert.AreEqual(0, server.ConnectedIds.Count, "The server admitted a client its filter refused.");
+            Assert.AreEqual(-1, server.LastStartedRemoteId, "FishNet heard of a client the filter refused.");
+        }
+
+        /// <summary>
+        /// A remote client's link has a Steam status on both sides, and the host's own client, paired in process, has none.
+        /// </summary>
+        /// <returns>The coroutine driving the case.</returns>
+        [UnityTest]
+        [Timeout(60000)]
+        public IEnumerator LinkStatus_RemoteClientHasOne_HostOwnClientHasNone()
+        {
+            TestPeer server = NewPeer("FishPunchServer");
+            TestPeer client = NewPeer("FishPunchClient");
+
+            yield return StartServerAndRemoteClient(server, client);
+
+            Assert.IsTrue(server.Transport.TryGetLinkStatus(server.LastStartedRemoteId, out SteamLinkStatus serverView), "The server has no status for its remote client.");
+            Assert.IsTrue(client.Transport.TryGetServerLinkStatus(out SteamLinkStatus clientView), "The client has no status for its link to the server.");
+            Assert.That(serverView.PingMilliseconds, Is.GreaterThanOrEqualTo(0), "The server's view reports a negative ping.");
+            Assert.That(clientView.PingMilliseconds, Is.GreaterThanOrEqualTo(0), "The client's view reports a negative ping.");
+            Assert.That(client.Transport.GetPacketLoss(false), Is.InRange(0f, 1f), "The client's packet loss is outside 0 to 1.");
+
+            TestPeer host = NewPeer("FishPunchHost");
+
+            yield return StartHost(host);
+
+            Assert.IsFalse(host.Transport.TryGetLinkStatus(host.LastStartedRemoteId, out SteamLinkStatus _), "The host's own client reported a Steam link.");
+            Assert.IsFalse(host.Transport.TryGetServerLinkStatus(out SteamLinkStatus _), "The host's own client reported a Steam link to its server.");
         }
 
         /// <summary>
@@ -537,9 +678,9 @@ namespace FishNet.Transporting.FishPunch.Tests
         /// </summary>
         /// <param name="condition">The condition waited for.</param>
         /// <returns>The coroutine driving the wait.</returns>
-        private IEnumerator WaitUntil(Func<bool> condition)
+        private IEnumerator WaitUntil(Func<bool> condition, float maximumWaitSeconds = MaximumWaitSeconds)
         {
-            float deadlineSeconds = Time.realtimeSinceStartup + MaximumWaitSeconds;
+            float deadlineSeconds = Time.realtimeSinceStartup + maximumWaitSeconds;
 
             while (!condition() && Time.realtimeSinceStartup < deadlineSeconds)
             {
@@ -571,6 +712,16 @@ namespace FishNet.Transporting.FishPunch.Tests
         /// <param name="message">The message received.</param>
         /// <returns>True for a sequenced message.</returns>
         private static bool IsSequenced(TestMessage message) => message.Bytes.Length == 6 && message.Bytes[0] == SequencedMarker;
+
+        /// <summary>
+        /// Returns whether <paramref name="message"/> is a piece of the bulk world state.
+        /// </summary>
+        private static bool IsBulk(TestMessage message) => message.Bytes.Length > 5 && message.Bytes[0] == BulkMarker;
+
+        /// <summary>
+        /// Counts the bulk pieces in <paramref name="messages"/>.
+        /// </summary>
+        private static int CountBulk(List<TestMessage> messages) => messages.FindAll(IsBulk).Count;
 
         /// <summary>
         /// Counts the sequenced messages in <paramref name="messages"/>.

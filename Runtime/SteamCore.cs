@@ -25,6 +25,11 @@ namespace FishNet.Transporting.FishPunch
         void SendToClient(byte channelId, ArraySegment<byte> segment, int connectionId);
         bool IsLocalTransport(int connectionId);
         float GetPacketLoss(bool asServer);
+        bool TryGetLinkStatus(int connectionId, out SteamLinkStatus linkStatus);
+        bool TryGetServerLinkStatus(out SteamLinkStatus linkStatus);
+        long RefusedReliableSendCount { get; }
+        long RefusedUnreliableSendCount { get; }
+        void ApplyNetworkConditions();
     }
 
     /// <summary>

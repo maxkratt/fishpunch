@@ -42,6 +42,43 @@ namespace FishNet.Transporting.FishPunch
         /// The port and virtual port used unless another is set.
         /// </summary>
         public const ushort DefaultPort = 27015;
+        /// <summary>
+        /// The send rate floor used unless another is set: 256 KiB/s. A server listening by Steam ID sends every client at this rate rather
+        /// than the maximum, so Steam's own 128 KiB/s default makes large messages crawl there.
+        /// </summary>
+        public const int DefaultSendRateMinimumBytesPerSecond = 256 * 1024;
+        /// <summary>
+        /// The send rate ceiling used unless another is set: 4 MiB/s. Steam's own default is 256 KiB/s.
+        /// </summary>
+        public const int DefaultSendRateMaximumBytesPerSecond = 4 * 1024 * 1024;
+        /// <summary>
+        /// The send buffer used unless another is set: 2 MiB per connection. Steam's own default is 512 KiB, which a late-join snapshot can fill.
+        /// </summary>
+        public const int DefaultSendBufferBytes = 2 * 1024 * 1024;
+        /// <summary>
+        /// The value of a send setting that leaves Steam's own value alone.
+        /// </summary>
+        public const int UnsetSendSetting = 0;
+        /// <summary>
+        /// The launch argument that sets <see cref="GetPort"/>: <c>-port 27015</c>.
+        /// </summary>
+        public const string PortArgument = "port";
+        /// <summary>
+        /// The launch argument that sets <see cref="RemoteAddress"/>: <c>-address 203.0.113.7:27015</c>.
+        /// </summary>
+        public const string AddressArgument = "address";
+        /// <summary>
+        /// The launch argument that sets <see cref="RemoteSteamId"/>: <c>-steamid 76561198012345678</c>.
+        /// </summary>
+        public const string SteamIdArgument = "steamid";
+        /// <summary>
+        /// The launch argument that sets <see cref="BindAddress"/>: <c>-bind 0.0.0.0</c>.
+        /// </summary>
+        public const string BindArgument = "bind";
+        /// <summary>
+        /// The launch argument that sets <see cref="Addressing"/>: <c>-addressing steamid</c>, <c>ipaddress</c> or <c>fakeip</c>.
+        /// </summary>
+        public const string AddressingArgument = "addressing";
         #endregion
 
         #region Serialized.
@@ -79,6 +116,25 @@ namespace FishNet.Transporting.FishPunch
         [Min(0)]
         [SerializeField]
         private int _idleTimeoutSeconds = 15;
+
+        [Tooltip("The rate Steam never sends slower than on one connection, in bytes a second. Zero leaves Steam's value alone. Process wide.")]
+        [Min(0)]
+        [SerializeField]
+        private int _sendRateMinimumBytesPerSecond = DefaultSendRateMinimumBytesPerSecond;
+
+        [Tooltip("The rate Steam never sends faster than on one connection, in bytes a second. Zero leaves Steam's value alone. Process wide.")]
+        [Min(0)]
+        [SerializeField]
+        private int _sendRateMaximumBytesPerSecond = DefaultSendRateMaximumBytesPerSecond;
+
+        [Tooltip("How much Steam may hold queued on one connection, in bytes. FishPunch holds back reliable messages that would overflow it. Zero leaves Steam's value alone. Process wide.")]
+        [Min(0)]
+        [SerializeField]
+        private int _sendBufferBytes = DefaultSendBufferBytes;
+
+        [Tooltip("Servers only. Receive each client through its own call rather than one for the whole socket. Facepunch's socket-wide receive allocates per message under IL2CPP; per connection does not, at a small cost per client.")]
+        [SerializeField]
+        private bool _perConnectionReceive;
         #endregion
 
         #region Public.
@@ -137,6 +193,77 @@ namespace FishNet.Transporting.FishPunch
         }
 
         /// <summary>
+        /// The rate Steam never sends slower than, in bytes a second, or <see cref="UnsetSendSetting"/> for Steam's own; applied at the next start.
+        /// </summary>
+        public int SendRateMinimumBytesPerSecond
+        {
+            get => _sendRateMinimumBytesPerSecond;
+            set => _sendRateMinimumBytesPerSecond = Math.Max(UnsetSendSetting, value);
+        }
+
+        /// <summary>
+        /// The rate Steam never sends faster than, in bytes a second, or <see cref="UnsetSendSetting"/> for Steam's own; applied at the next start.
+        /// </summary>
+        public int SendRateMaximumBytesPerSecond
+        {
+            get => _sendRateMaximumBytesPerSecond;
+            set => _sendRateMaximumBytesPerSecond = Math.Max(UnsetSendSetting, value);
+        }
+
+        /// <summary>
+        /// How much Steam may hold queued per connection, in bytes, or <see cref="UnsetSendSetting"/> for Steam's own; applied at the next start.
+        /// </summary>
+        public int SendBufferBytes
+        {
+            get => _sendBufferBytes;
+            set => _sendBufferBytes = Math.Max(UnsetSendSetting, value);
+        }
+
+        /// <summary>
+        /// Whether the server receives each client through its own call; applied at the next server start.
+        /// </summary>
+        public bool PerConnectionReceive
+        {
+            get => _perConnectionReceive;
+            set => _perConnectionReceive = value;
+        }
+
+        /// <summary>
+        /// Decides whether the server accepts a client asking to connect.
+        /// </summary>
+        /// <param name="steamId">The client's SteamID64, as Steam authenticated its link.</param>
+        /// <returns>True to accept it; false refuses it before FishNet hears of it.</returns>
+        public delegate bool ConnectingClientFilterHandler(ulong steamId);
+
+        /// <summary>
+        /// Asked on the server, before FishNet hears of it, whether to accept each client: a ban list, a friends-only server or a whitelist.
+        /// Null accepts everyone the server has room for. The host's own client is never asked. A filter that throws refuses the client.
+        /// </summary>
+        public ConnectingClientFilterHandler ConnectingClientFilter;
+
+        /// <summary>
+        /// The reliable messages Steam refused since this transport was created, each of which closed its link. Above zero, raise
+        /// <see cref="SendBufferBytes"/>.
+        /// </summary>
+        public long RefusedReliableSendCount => _core?.RefusedReliableSendCount ?? 0;
+
+        /// <summary>
+        /// The unreliable messages Steam refused since this transport was created, usually because its send buffer was full. They are dropped,
+        /// as unreliable messages may be.
+        /// </summary>
+        public long RefusedUnreliableSendCount => _core?.RefusedUnreliableSendCount ?? 0;
+
+        /// <summary>
+        /// The latency Steam adds to every packet this process sends, in milliseconds, set by <see cref="SetNetworkConditions"/>.
+        /// </summary>
+        public int SimulatedLatencyMilliseconds { get; private set; }
+
+        /// <summary>
+        /// The share of packets Steam drops as this process sends them, from 0 to 1, set by <see cref="SetNetworkConditions"/>.
+        /// </summary>
+        public float SimulatedPacketLoss { get; private set; }
+
+        /// <summary>
         /// The fake address Steam granted this <see cref="FishPunchAddressing.FakeIp"/> server, such as <c>169.254.12.34:27015</c>, which clients
         /// set as their <see cref="RemoteAddress"/>. Empty until Steam grants one, and again once the server stops.
         /// </summary>
@@ -171,6 +298,90 @@ namespace FishNet.Transporting.FishPunch
 
             FakeAddress = fakeAddress;
             OnFakeAddressChanged?.Invoke(fakeAddress);
+        }
+
+        /// <summary>
+        /// Has Steam delay and drop the packets this process sends, to test a game on a bad link. Zero for both turns it off.
+        /// </summary>
+        /// <param name="latencyMilliseconds">Latency added to every packet sent, in milliseconds.</param>
+        /// <param name="packetLoss">The share of packets dropped as they are sent, from 0 to 1.</param>
+        /// <remarks>
+        /// Steam keeps these for the whole process, applied now if Steam is up and again at every start. Both peers in one process are
+        /// affected, and the host's own client, paired in process, never is. FishNet's own latency simulator can run on top.
+        /// </remarks>
+        public void SetNetworkConditions(int latencyMilliseconds, float packetLoss)
+        {
+            SimulatedLatencyMilliseconds = Math.Max(0, latencyMilliseconds);
+            SimulatedPacketLoss = Mathf.Clamp01(packetLoss);
+            _core?.ApplyNetworkConditions();
+        }
+
+        /// <summary>
+        /// Reads Steam's live status of a remote client's link, on the server.
+        /// </summary>
+        /// <param name="connectionId">The client's connection id, as FishNet's <c>NetworkConnection.ClientId</c>.</param>
+        /// <param name="linkStatus">The status.</param>
+        /// <returns>True when the client rides a Steam link; the host's own client, paired in process, has none.</returns>
+        public bool TryGetLinkStatus(int connectionId, out SteamLinkStatus linkStatus)
+        {
+            linkStatus = default;
+
+            return _core is not null && _core.TryGetLinkStatus(connectionId, out linkStatus);
+        }
+
+        /// <summary>
+        /// Reads Steam's live status of this client's link to its server.
+        /// </summary>
+        /// <param name="linkStatus">The status.</param>
+        /// <returns>True when the client rides a Steam link; the host's own client, paired in process, has none.</returns>
+        public bool TryGetServerLinkStatus(out SteamLinkStatus linkStatus)
+        {
+            linkStatus = default;
+
+            return _core is not null && _core.TryGetServerLinkStatus(out linkStatus);
+        }
+
+        /// <summary>
+        /// Applies the process's launch arguments: <c>-port</c>, <c>-address</c>, <c>-steamid</c>, <c>-bind</c> and <c>-addressing</c>.
+        /// </summary>
+        /// <remarks>Call it before starting, such as from a dedicated server's bootstrap. The transport never reads the command line itself.</remarks>
+        public void ApplyCommandLineArguments() => ApplyCommandLineArguments(Environment.GetCommandLineArgs());
+
+        /// <summary>
+        /// Applies <paramref name="arguments"/> as launch arguments; see <see cref="ApplyCommandLineArguments()"/>.
+        /// </summary>
+        /// <remarks>Each argument may be written <c>-name value</c>, <c>-name=value</c>, <c>--name value</c> or <c>--name=value</c>.</remarks>
+        public void ApplyCommandLineArguments(string[] arguments)
+        {
+            if (FishPunchCommandLine.TryGetValue(arguments, AddressingArgument, out string addressingText))
+            {
+                if (Enum.TryParse(addressingText, ignoreCase: true, out FishPunchAddressing addressing) && Enum.IsDefined(typeof(FishPunchAddressing), addressing))
+                    _addressing = addressing;
+                else
+                    NetworkManager.LogError($"The launch argument [{AddressingArgument}] value [{addressingText}] is not steamid, ipaddress or fakeip.");
+            }
+
+            if (FishPunchCommandLine.TryGetValue(arguments, PortArgument, out string portText))
+            {
+                if (ushort.TryParse(portText, out ushort port))
+                    _port = port;
+                else
+                    NetworkManager.LogError($"The launch argument [{PortArgument}] value [{portText}] is not a port.");
+            }
+
+            if (FishPunchCommandLine.TryGetValue(arguments, AddressArgument, out string address))
+                RemoteAddress = address;
+
+            if (FishPunchCommandLine.TryGetValue(arguments, BindArgument, out string bindAddress))
+                BindAddress = bindAddress;
+
+            if (FishPunchCommandLine.TryGetValue(arguments, SteamIdArgument, out string steamIdText))
+            {
+                if (ulong.TryParse(steamIdText, out ulong steamId))
+                    _remoteSteamId = steamId;
+                else
+                    NetworkManager.LogError($"The launch argument [{SteamIdArgument}] value [{steamIdText}] is not a SteamID64.");
+            }
         }
 
         #region Private.

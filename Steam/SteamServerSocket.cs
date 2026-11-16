@@ -23,6 +23,7 @@ namespace FishNet.Transporting.FishPunch
         private SocketManager _socketManager;
         private LocalConnectionState _state = LocalConnectionState.Stopped;
         private bool _isReceiving;
+        private bool _isPerConnectionReceive;
         private int _loopbackId = UnsetId;
         private long _fakeIpDeadlineTimestamp = UnsetTimestamp;
         private bool _isFakeIpSubscribed;
@@ -37,6 +38,10 @@ namespace FishNet.Transporting.FishPunch
         private readonly SteamReceiveBuffer _receiveBuffer = new();
         private readonly LoopbackQueue _fromHostClient = new();
         private readonly ConnectionIdPool _idPool = new();
+        /// <summary>
+        /// The receive wrapper of each admitted client while Per-Connection Receive is on.
+        /// </summary>
+        private readonly Dictionary<SteamConnection, SteamServerLink> _serverLinks = new();
         private readonly ConcurrentQueue<NetAddress> _fakeIpResults = new();
 
         /// <summary>
@@ -99,7 +104,8 @@ namespace FishNet.Transporting.FishPunch
 
             SetState(LocalConnectionState.Starting);
 
-            _sendQueue.SendBufferBytes = SteamSettings.DefaultSendBufferBytes;
+            _sendQueue.SendBufferBytes = SteamSettings.GetSendBufferBytes(_transport);
+            _isPerConnectionReceive = _transport.PerConnectionReceive;
             _idPool.Reset();
             _socketManager = CreateListenSocket();
 
@@ -280,6 +286,7 @@ namespace FishNet.Transporting.FishPunch
             _steamIdsById.Clear();
             _departedSteamConnections.Clear();
             _refusedSteamConnections.Clear();
+            _serverLinks.Clear();
             _sendQueue.Clear();
             _receiveBuffer.Clear();
             _fromHostClient.Clear();
@@ -314,6 +321,22 @@ namespace FishNet.Transporting.FishPunch
         /// Gets a client's Steam-authenticated SteamID64.
         /// </summary>
         internal bool TryGetSteamId(int connectionId, out ulong steamId) => _steamIdsById.TryGetValue(connectionId, out steamId);
+
+        /// <summary>
+        /// Reads Steam's status of a remote client's link. The host's own client has none.
+        /// </summary>
+        internal bool TryGetLinkStatus(int connectionId, out SteamLinkStatus linkStatus)
+        {
+            linkStatus = default;
+
+            return _steamConnectionsById.TryGetValue(connectionId, out SteamConnection steamConnection)
+                && SteamSettings.TryReadLinkStatus(steamConnection, _sendQueue.GetQueuedReliableBytes(steamConnection), out linkStatus);
+        }
+
+        /// <summary>
+        /// The unreliable messages Steam refused on this server's links.
+        /// </summary>
+        internal long RefusedUnreliableSendCount => _sendQueue.RefusedUnreliableSendCount;
 
         /// <summary>
         /// Registers the host's own client as a remote client of this server.
@@ -353,9 +376,9 @@ namespace FishNet.Transporting.FishPunch
         }
 
         /// <summary>
-        /// Accepts a client asking to connect, unless the server is full.
+        /// Accepts a client asking to connect, unless the server is full or the transport's ConnectingClientFilter refuses it.
         /// </summary>
-        private void AcceptOrRefuse(SteamConnection steamConnection)
+        private void AcceptOrRefuse(SteamConnection steamConnection, ulong steamId)
         {
             // The host's own client takes one place.
             int connectedCount = _steamConnectionsById.Count + (_loopbackId != UnsetId ? 1 : 0);
@@ -367,12 +390,41 @@ namespace FishNet.Transporting.FishPunch
                 return;
             }
 
+            if (!IsAcceptedByFilter(steamId))
+            {
+                steamConnection.Close(false, SteamMessages.ApplicationCloseReason, "Refused by the server.");
+
+                return;
+            }
+
             Result result = steamConnection.Accept();
 
             if (result == Result.OK)
                 SteamSettings.ConfigureLanes(_transport, steamConnection);
             else
                 NetworkManager.LogError($"Steam could not accept a client: [{result}].");
+        }
+
+        /// <summary>
+        /// Asks the transport's ConnectingClientFilter, if any, about a client; one that throws refuses it.
+        /// </summary>
+        private bool IsAcceptedByFilter(ulong steamId)
+        {
+            FishPunchTransport.ConnectingClientFilterHandler connectingClientFilter = _transport.ConnectingClientFilter;
+
+            if (connectingClientFilter is null)
+                return true;
+
+            try
+            {
+                return connectingClientFilter(steamId);
+            }
+            catch (Exception exception)
+            {
+                NetworkManager.LogError($"The ConnectingClientFilter threw for Steam client [{steamId}], so it was refused: [{exception}].");
+
+                return false;
+            }
         }
 
         /// <summary>
@@ -396,6 +448,9 @@ namespace FishNet.Transporting.FishPunch
             _steamConnectionsById[connectionId] = steamConnection;
             _steamIdsById[connectionId] = steamId;
 
+            if (_isPerConnectionReceive)
+                _serverLinks[steamConnection] = new SteamServerLink(this, steamConnection);
+
             _transport.HandleRemoteConnectionState(new RemoteConnectionStateArgs(RemoteConnectionState.Started, connectionId, _transport.Index));
 
             return true;
@@ -409,6 +464,7 @@ namespace FishNet.Transporting.FishPunch
             _idsBySteamConnection.Remove(steamConnection);
             _steamIdsById.Remove(connectionId);
             _departedSteamConnections.Remove(steamConnection);
+            _serverLinks.Remove(steamConnection);
 
             if (!FacepunchSteamCore.IsSteamShutDown())
             {
@@ -436,6 +492,7 @@ namespace FishNet.Transporting.FishPunch
                 steamConnection.Close(false, SteamMessages.ApplicationCloseReason, null);
 
             _sendQueue.Discard(steamConnection);
+            _serverLinks.Remove(steamConnection);
 
             if (!_idsBySteamConnection.Remove(steamConnection, out int connectionId))
                 return;
@@ -454,7 +511,7 @@ namespace FishNet.Transporting.FishPunch
             switch (statusChange.State)
             {
                 case ConnectionState.Connecting:
-                    AcceptOrRefuse(steamConnection);
+                    AcceptOrRefuse(steamConnection, statusChange.SteamId);
                     break;
                 case ConnectionState.Connected:
                     if (!TryAdmitClient(steamConnection, statusChange.SteamId))
@@ -563,7 +620,18 @@ namespace FishNet.Transporting.FishPunch
                 return;
 
             _isReceiving = true;
-            _socketManager.Receive(SteamMessages.MaximumMessagesPerReceive, receiveToEnd: true);
+
+            if (_isPerConnectionReceive)
+            {
+                // Nothing in a receive changes the links: messages are only buffered, and handed over below.
+                foreach (SteamServerLink serverLink in _serverLinks.Values)
+                    serverLink.Receive(SteamMessages.MaximumMessagesPerReceive, receiveToEnd: true);
+            }
+            else
+            {
+                _socketManager.Receive(SteamMessages.MaximumMessagesPerReceive, receiveToEnd: true);
+            }
+
             _isReceiving = false;
 
             // Handed over only now: FishNet may kick a client from its handler, which must not happen while Facepunch walks the messages.
@@ -631,7 +699,12 @@ namespace FishNet.Transporting.FishPunch
 
         void ISocketManager.OnDisconnected(SteamConnection connection, ConnectionInfo info) => _statusChanges.Enqueue(new SteamStatusChange(connection, info));
 
-        void ISocketManager.OnMessage(SteamConnection connection, NetIdentity identity, IntPtr data, int size, long messageNum, long recvTime, int channel)
+        void ISocketManager.OnMessage(SteamConnection connection, NetIdentity identity, IntPtr data, int size, long messageNum, long recvTime, int channel) => OnClientMessage(connection, data, size);
+
+        /// <summary>
+        /// Buffers one message from a client, from the socket-wide receive or a client's own <see cref="SteamServerLink"/>.
+        /// </summary>
+        internal void OnClientMessage(SteamConnection connection, IntPtr data, int size)
         {
             // Messages arrive only inside this socket's own Receive call, and a client dropped earlier this pass has nobody to deliver to.
             if (_isReceiving && _idsBySteamConnection.TryGetValue(connection, out int connectionId))
