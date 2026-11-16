@@ -366,7 +366,7 @@ namespace FishNet.Transporting.FishPunch.Editing
             if (!FishPunchTransport.IsFacepunchInstalled || targets.Length != 1)
                 return;
 
-            GameObject gameObject = ((Component)target).gameObject;
+            GameObject gameObject = ((UnityEngine.Component)target).gameObject;
 
             DrawHeader("Identity");
             DrawComponentRow(gameObject, AuthenticatorTypeName, "Ticket Authentication", "Admits a client only once Steam validates its auth ticket. Assign it as the ServerManager's Authenticator if FishNet does not find it here.");
