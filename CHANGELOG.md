@@ -1,6 +1,10 @@
 # Changelog
 
 ## FishPunch 0.1.0
+Lobby Browser, Dedicated Server and Voice Chat samples.
+- Samples: Lobby Browser (public lobbies with a distance filter and estimated ping), Dedicated Server (a Steam game server on Fake IP listed in Steam's server browser, and a browser that joins it), and Voice Chat (push to talk over Steam voice).
+- `PlayerNameTag.IsSpeaking` in the Shared sample shows that a player is talking.
+
 Inspector and Quick Start / Lobbies samples.
 - The inspector has a status box tinted by state, shows how clients reach a running server with a Copy button, groups the settings under Connection, Session and a collapsed Advanced section with units, and offers to add the ticket authenticator and Steam ID sharing.
 - Samples: Shared (Steam bootstrap and helpers), Quick Start (host or join by SteamID and move a capsule), and Lobbies (Steam lobbies, invites, lobby data, and joining from `+connect_lobby`).

@@ -44,6 +44,21 @@
       "path": "Samples~/Lobbies"
     },
     {
+      "displayName": "Lobby Browser",
+      "description": "Host public lobbies and browse them with a distance filter and an estimated ping for each lobby.",
+      "path": "Samples~/LobbyBrowser"
+    },
+    {
+      "displayName": "Dedicated Server",
+      "description": "A headless Steam game server reached by fake IP and listed in Steam's server browser, and a browser scene that lists and joins it.",
+      "path": "Samples~/DedicatedServer"
+    },
+    {
+      "displayName": "Voice Chat",
+      "description": "Push to talk over Steam voice, sent as unreliable RPCs that the server relays to the other players.",
+      "path": "Samples~/VoiceChat"
+    },
+    {
       "displayName": "Identity Check",
       "description": "A one-script test bench for Steam ticket authentication and Steam ID sharing: host, join by SteamID, rejoin, kick and refuse, with what each peer knows on screen. Run a build on two Steam accounts.",
       "path": "Samples~/IdentityCheck"

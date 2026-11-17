@@ -133,6 +133,9 @@ Import them from the Package Manager: select FishPunch, open **Samples**, and pr
 | **Shared** | `SteamBootstrap`, which starts Steam for a scene, plus the helpers the other samples share. Import it beside any of them. |
 | **Quick Start** | Host or join by SteamID and walk a capsule around, with Steam names over each player and ticket authentication. |
 | **Lobbies** | Create, join and leave Steam lobbies, invite friends, read lobby data, and join from Steam's `+connect_lobby <id>`. |
+| **Lobby Browser** | Host public lobbies and browse them by distance, with an estimated ping for each lobby. |
+| **Dedicated Server** | A headless Steam game server reached by fake IP and listed in Steam's server browser, and a scene that lists and joins it. |
+| **Voice Chat** | Push to talk over Steam voice, relayed by the server as unreliable RPCs. |
 | **Identity Check** | A one-script test bench for ticket authentication and Steam ID sharing. |
 
 The sample scenes' materials are made for URP.

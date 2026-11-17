@@ -17,6 +17,11 @@ namespace FishPunch.Samples
         [SerializeField]
         private float _height = 1.4f;
 
+        /// <summary>
+        /// Whether the player is talking, which the tag shows beside the name. The Voice Chat sample sets it.
+        /// </summary>
+        public bool IsSpeaking { get; set; }
+
         private SteamIdSharing _sharing;
         private GUIStyle _style;
 
@@ -41,6 +46,9 @@ namespace FishPunch.Samples
             _style ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
 
             string name = IsOwner ? $"{SteamAvatars.GetName(steamId)} (you)" : SteamAvatars.GetName(steamId);
+            if (IsSpeaking)
+                name += " (talking)";
+
             GUI.Label(new Rect(screenPoint.x - 100f, Screen.height - screenPoint.y - 12f, 200f, 24f), name, _style);
         }
     }

@@ -1,0 +1,34 @@
+{
+    "name": "FishPunch.Samples.VoiceChat",
+    "rootNamespace": "FishPunch.Samples.VoiceChat",
+    "references": [
+        "FishNet.Runtime",
+        "FishPunch.Runtime",
+        "FishPunch.Steam",
+        "FishPunch.Samples",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [
+        "Editor",
+        "LinuxStandalone64",
+        "macOSStandalone",
+        "WindowsStandalone32",
+        "WindowsStandalone64"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "FISHPUNCH_FACEPUNCH"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.unity.inputsystem",
+            "expression": "",
+            "define": "FISHPUNCH_SAMPLES_INPUT_SYSTEM"
+        }
+    ],
+    "noEngineReferences": false
+}
