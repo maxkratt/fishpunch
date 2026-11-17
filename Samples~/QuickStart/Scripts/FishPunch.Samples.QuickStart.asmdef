@@ -5,7 +5,8 @@
         "FishNet.Runtime",
         "FishPunch.Runtime",
         "FishPunch.Steam",
-        "FishPunch.Samples"
+        "FishPunch.Samples",
+        "UnityEngine.UI"
     ],
     "includePlatforms": [
         "Editor",

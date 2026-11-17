@@ -5,6 +5,7 @@ using FishNet.Transporting;
 using FishNet.Transporting.FishPunch;
 using Steamworks;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace FishPunch.Samples.VoiceChat
 {
@@ -16,8 +17,10 @@ namespace FishPunch.Samples.VoiceChat
     /// The scene's NetworkManager carries the FishPunch transport, a <see cref="SteamTicketAuthenticator"/> and a
     /// <see cref="SteamIdSharing"/>, and a PlayerSpawner that spawns a talking capsule for each player once it is authenticated.
     /// </remarks>
+    /// <remarks>The panel is a canvas in the scene; this script fills its texts, shows or hides its parts and listens to its buttons.</remarks>
     public class VoiceChatPanel : MonoBehaviour
     {
+        #region Serialized.
         [Tooltip("Starts Steam for the scene.")]
         [SerializeField]
         private SteamBootstrap _steamBootstrap;
@@ -26,16 +29,58 @@ namespace FishPunch.Samples.VoiceChat
         [SerializeField]
         private NetworkManager _networkManager;
 
-        [Tooltip("The skin the panel draws with. Empty uses Unity's own.")]
+        [Header("Panel")]
+        [Tooltip("The status line under the title.")]
         [SerializeField]
-        private GUISkin _guiSkin;
+        private Text _statusLabel;
 
+        [Tooltip("The part shown before hosting or joining.")]
+        [SerializeField]
+        private GameObject _startGroup;
+
+        [Tooltip("The part shown while hosting or joined.")]
+        [SerializeField]
+        private GameObject _sessionGroup;
+
+        [SerializeField]
+        private Button _hostButton;
+
+        [SerializeField]
+        private InputField _hostSteamIdField;
+
+        [SerializeField]
+        private Button _pasteButton;
+
+        [SerializeField]
+        private Button _joinButton;
+
+        [SerializeField]
+        private Button _copySteamIdButton;
+
+        [SerializeField]
+        private Button _leaveButton;
+
+        [SerializeField]
+        private Text _leaveButtonLabel;
+
+        [SerializeField]
+        private SampleList _playerList;
+        #endregion
+
+        #region Private.
         private FishPunchTransport _transport;
         private SteamIdSharing _sharing;
         private SteamAvatars _avatars;
-        private string _hostSteamIdText = string.Empty;
-        private string _statusText = "Host, or paste a host's SteamID and join.";
+        private bool _isReady;
         private bool _isConnecting;
+        private float _nextListRefreshTime;
+        private string _statusText = "Host, or paste a host's SteamID and join.";
+
+        /// <summary>
+        /// How often the player list is read again, for names and avatars Steam sends after a player joins.
+        /// </summary>
+        private const float ListRefreshIntervalSeconds = 0.25f;
+        #endregion
 
         private void Awake()
         {
@@ -49,116 +94,129 @@ namespace FishPunch.Samples.VoiceChat
 
             _transport = _networkManager.TransportManager.GetTransport<FishPunchTransport>();
             _sharing = _networkManager.GetComponent<SteamIdSharing>();
+            _hostButton.onClick.AddListener(Host);
+            _pasteButton.onClick.AddListener(() => _hostSteamIdField.text = GUIUtility.systemCopyBuffer.Trim());
+            _joinButton.onClick.AddListener(Join);
+            _copySteamIdButton.onClick.AddListener(() => GUIUtility.systemCopyBuffer = SteamClient.SteamId.Value.ToString());
+            _leaveButton.onClick.AddListener(Leave);
+
+            // The bootstrap wakes first, so Steam is up here or never will be.
+            if (!_steamBootstrap.IsSteamInitialized || _transport == null)
+                return;
+
+            _isReady = true;
             _avatars = new SteamAvatars();
             _networkManager.ClientManager.OnClientConnectionState += OnClientConnectionState;
         }
 
         private void OnDestroy()
         {
-            _avatars?.Dispose();
+            if (!_isReady)
+                return;
 
-            if (_networkManager != null)
-                _networkManager.ClientManager.OnClientConnectionState -= OnClientConnectionState;
+            _avatars.Dispose();
+            _networkManager.ClientManager.OnClientConnectionState -= OnClientConnectionState;
         }
 
-        private void OnGUI()
+        /// <summary>
+        /// Copies the session's state onto the panel. The texts skip a value they already hold.
+        /// </summary>
+        private void Update()
         {
-            SampleGUI.BeginPanel(_guiSkin, 380f, "FishPunch Voice Chat");
-
-            if (!_steamBootstrap.IsSteamInitialized || _transport == null)
+            if (!_isReady)
             {
-                GUILayout.Label(_transport == null ? "The NetworkManager has no FishPunch transport." : "Steam is not running, so this peer cannot host or join.");
-                SampleGUI.EndPanel();
+                _statusLabel.text = _transport == null ? "The NetworkManager has no FishPunch transport." : "Steam is not running, so this peer cannot host or join.";
+                SetActive(_startGroup, false);
+                SetActive(_sessionGroup, false);
 
                 return;
             }
 
-            GUILayout.Label(_statusText);
-
-            if (_networkManager.IsServerStarted || _networkManager.ClientManager.Started)
-                DrawSession();
-            else
-                DrawStart();
-
-            SampleGUI.EndPanel();
-        }
-
-        private void DrawStart()
-        {
-            SampleGUI.Section("Host");
-
-            if (GUILayout.Button("Host"))
-            {
-                _transport.RemoteSteamId = FishPunchTransport.UnsetSteamId;
-                _networkManager.ServerManager.StartConnection();
-                _networkManager.ClientManager.StartConnection();
-                _statusText = "Hosting. Share your SteamID with the other player.";
-            }
-
-            SampleGUI.Section("Join");
-            _hostSteamIdText = SampleGUI.Field("Host's SteamID", _hostSteamIdText);
-
-            GUILayout.BeginHorizontal();
-
-            if (GUILayout.Button("Paste"))
-                _hostSteamIdText = GUIUtility.systemCopyBuffer.Trim();
-
-            if (GUILayout.Button("Join"))
-            {
-                if (ulong.TryParse(_hostSteamIdText.Trim(), out ulong hostSteamId) && hostSteamId != FishPunchTransport.UnsetSteamId)
-                {
-                    _transport.RemoteSteamId = hostSteamId;
-                    _isConnecting = true;
-                    _networkManager.ClientManager.StartConnection();
-                    _statusText = $"Connecting to [{hostSteamId}].";
-                }
-                else
-                {
-                    _statusText = "That is not a SteamID.";
-                }
-            }
-
-            GUILayout.EndHorizontal();
-        }
-
-        private void DrawSession()
-        {
             bool isServer = _networkManager.IsServerStarted;
+            bool isInSession = isServer || _networkManager.ClientManager.Started;
 
-            GUILayout.BeginHorizontal();
+            _statusLabel.text = _statusText;
+            SetActive(_startGroup, !isInSession);
+            SetActive(_sessionGroup, isInSession);
 
-            if (isServer && GUILayout.Button("Copy my SteamID"))
-                GUIUtility.systemCopyBuffer = SteamClient.SteamId.Value.ToString();
+            if (!isInSession)
+                return;
 
-            if (GUILayout.Button(isServer ? "Stop hosting" : "Leave"))
-            {
-                _networkManager.ClientManager.StopConnection();
-                _networkManager.ServerManager.StopConnection(true);
-                _statusText = isServer ? "Stopped hosting." : "Left.";
-            }
+            SetActive(_copySteamIdButton.gameObject, isServer);
+            _leaveButtonLabel.text = isServer ? "Stop hosting" : "Leave";
 
-            GUILayout.EndHorizontal();
+            if (Time.unscaledTime >= _nextListRefreshTime)
+                RefreshPlayerList(isServer);
+        }
+
+        private void RefreshPlayerList(bool isServer)
+        {
+            _nextListRefreshTime = Time.unscaledTime + ListRefreshIntervalSeconds;
 
             if (_sharing == null)
-                return;
+            {
+                _playerList.SetCount(0);
 
-            SampleGUI.Section($"Players {_sharing.SteamIds.Count}");
+                return;
+            }
+
+            _playerList.SetHeader($"PLAYERS {_sharing.SteamIds.Count}");
+            _playerList.SetCount(_sharing.SteamIds.Count);
+
+            int rowIndex = 0;
 
             foreach (KeyValuePair<int, ulong> steamIdByClientId in _sharing.SteamIds)
             {
                 ulong steamId = steamIdByClientId.Value;
+                int clientId = steamIdByClientId.Key;
                 bool isMe = steamId == SteamClient.SteamId.Value;
-                bool isKickable = isServer && !isMe && _networkManager.ServerManager.Clients.TryGetValue(steamIdByClientId.Key, out _);
-                string badge = isMe ? "YOU" : null;
+                bool isKickable = isServer && !isMe && _networkManager.ServerManager.Clients.ContainsKey(clientId);
 
-                if (SampleGUI.PlayerRow(_avatars.Get(steamId), SteamAvatars.GetName(steamId), badge, isKickable ? "Kick" : null)
-                    && _networkManager.ServerManager.Clients.TryGetValue(steamIdByClientId.Key, out NetworkConnection connection))
-                {
-                    connection.Disconnect(false);
-                }
+                SampleListRow row = _playerList.GetRow(rowIndex++);
+                row.SetAvatar(_avatars.Get(steamId));
+                row.SetLabel(0, SteamAvatars.GetName(steamId));
+                row.SetBadge(isMe ? "YOU" : null);
+                row.SetButton("Kick", isKickable ? () => Kick(clientId) : null);
+            }
+        }
+
+        private void Host()
+        {
+            _transport.RemoteSteamId = FishPunchTransport.UnsetSteamId;
+            _networkManager.ServerManager.StartConnection();
+            _networkManager.ClientManager.StartConnection();
+            _statusText = "Hosting. Share your SteamID with the other player.";
+            _nextListRefreshTime = 0f;
+        }
+
+        private void Join()
+        {
+            if (!ulong.TryParse(_hostSteamIdField.text.Trim(), out ulong hostSteamId) || hostSteamId == FishPunchTransport.UnsetSteamId)
+            {
+                _statusText = "That is not a SteamID.";
+
+                return;
             }
 
-            GUILayout.Label("Hold V to talk. Move with WASD or the arrow keys.");
+            _transport.RemoteSteamId = hostSteamId;
+            _isConnecting = true;
+            _networkManager.ClientManager.StartConnection();
+            _statusText = $"Connecting to [{hostSteamId}].";
+            _nextListRefreshTime = 0f;
+        }
+
+        private void Leave()
+        {
+            bool isServer = _networkManager.IsServerStarted;
+            _networkManager.ClientManager.StopConnection();
+            _networkManager.ServerManager.StopConnection(true);
+            _statusText = isServer ? "Stopped hosting." : "Left.";
+        }
+
+        private void Kick(int clientId)
+        {
+            if (_networkManager.ServerManager.Clients.TryGetValue(clientId, out NetworkConnection connection))
+                connection.Disconnect(false);
         }
 
         private void OnClientConnectionState(ClientConnectionStateArgs args)
@@ -173,6 +231,12 @@ namespace FishPunch.Samples.VoiceChat
 
             if (!_networkManager.IsServerStarted)
                 _statusText = "Disconnected from the host.";
+        }
+
+        private static void SetActive(GameObject gameObject, bool isActive)
+        {
+            if (gameObject.activeSelf != isActive)
+                gameObject.SetActive(isActive);
         }
     }
 }

@@ -5,6 +5,7 @@ using FishNet.Transporting;
 using FishNet.Transporting.FishPunch;
 using Steamworks.Data;
 using UnityEngine;
+using UnityEngine.UI;
 using ServerList = Steamworks.ServerList;
 
 namespace FishPunch.Samples.DedicatedServer
@@ -14,6 +15,7 @@ namespace FishPunch.Samples.DedicatedServer
     /// by the fake address it published. A fake address can also be pasted.
     /// </summary>
     /// <remarks>The scene's FishPunch transport is on Fake IP with ticket authentication, to match the server.</remarks>
+    /// <remarks>The panel is a canvas in the scene; this script fills its texts, shows or hides its parts and listens to its buttons.</remarks>
     public class ServerBrowserPanel : MonoBehaviour
     {
         [Tooltip("Starts Steam for the scene.")]
@@ -28,18 +30,44 @@ namespace FishPunch.Samples.DedicatedServer
         [SerializeField]
         private float _searchTimeoutSeconds = 10f;
 
-        [Tooltip("The skin the panel draws with. Empty uses Unity's own.")]
+        [Header("Panel")]
+        [Tooltip("The status line under the title.")]
         [SerializeField]
-        private GUISkin _guiSkin;
+        private Text _statusLabel;
+
+        [Tooltip("The part shown while browsing: refresh buttons, server list and the address field.")]
+        [SerializeField]
+        private GameObject _browseGroup;
+
+        [Tooltip("The part shown while joined to a server.")]
+        [SerializeField]
+        private GameObject _sessionGroup;
+
+        [SerializeField]
+        private Button _refreshInternetButton;
+
+        [SerializeField]
+        private Button _refreshLanButton;
+
+        [Tooltip("The servers found, hidden until a search finds one.")]
+        [SerializeField]
+        private SampleList _serverList;
+
+        [SerializeField]
+        private InputField _serverAddressField;
+
+        [SerializeField]
+        private Button _joinAddressButton;
+
+        [SerializeField]
+        private Button _leaveButton;
 
         private FishPunchTransport _transport;
         private bool _isReady;
         private bool _hasStarted;
         private bool _hasConnected;
         private string _statusText = "Refresh to list dedicated servers, or paste a fake address.";
-        private string _serverAddressText = string.Empty;
-        private Vector2 _listScrollPosition;
-        private ServerList.Base _serverList;
+        private ServerList.Base _serverQuery;
         private readonly List<ServerListing> _serverListings = new();
 
         private const string GameTagsFilterKey = "gametagsand";
@@ -55,6 +83,11 @@ namespace FishPunch.Samples.DedicatedServer
             }
 
             _transport = _networkManager.TransportManager.GetTransport<FishPunchTransport>();
+            _refreshInternetButton.onClick.AddListener(RefreshInternet);
+            _refreshLanButton.onClick.AddListener(RefreshLan);
+            _joinAddressButton.onClick.AddListener(() => Join(_serverAddressField.text.Trim()));
+            _leaveButton.onClick.AddListener(() => Leave("Left the server."));
+            _serverList.SetCount(0);
 
             // The bootstrap wakes first, so Steam is up here or never will be.
             if (!_steamBootstrap.IsSteamInitialized || _transport == null)
@@ -73,65 +106,47 @@ namespace FishPunch.Samples.DedicatedServer
             CancelSearch();
         }
 
-        private void OnGUI()
+        private void Update()
         {
-            SampleGUI.BeginPanel(_guiSkin, 564f, "FishPunch Server Browser");
-
             if (!_isReady)
             {
-                GUILayout.Label("Steam is not running, or the NetworkManager has no FishPunch transport, so this peer cannot browse or join.");
-                SampleGUI.EndPanel();
+                _statusLabel.text = "Steam is not running, or the NetworkManager has no FishPunch transport, so this peer cannot browse or join.";
+                SetActive(_browseGroup, false);
+                SetActive(_sessionGroup, false);
 
                 return;
             }
 
-            GUILayout.Label(_statusText);
+            _statusLabel.text = _statusText;
+            SetActive(_browseGroup, !_hasStarted);
+            SetActive(_sessionGroup, _hasStarted);
+        }
 
-            if (_hasStarted)
+        /// <summary>
+        /// Fills the list from the last search.
+        /// </summary>
+        private void RefreshList()
+        {
+            _serverList.SetHeader(_serverListings.Count == 1 ? "1 SERVER FOUND" : $"{_serverListings.Count} SERVERS FOUND");
+            _serverList.SetCount(_serverListings.Count);
+
+            for (int i = 0; i < _serverListings.Count; i++)
             {
-                if (GUILayout.Button("Leave"))
-                    Leave("Left the server.");
-
-                SampleGUI.EndPanel();
-
-                return;
+                ServerListing serverListing = _serverListings[i];
+                string address = serverListing.Address;
+                SampleListRow row = _serverList.GetRow(i);
+                row.SetLabel(0, serverListing.Name);
+                row.SetLabel(1, serverListing.MapName);
+                row.SetLabel(2, $"{serverListing.PlayerCount} / {serverListing.MaximumPlayers}");
+                row.SetLabel(3, $"{serverListing.PingMilliseconds} ms");
+                row.SetButton("Join", () => Join(address));
             }
+        }
 
-            GUILayout.BeginHorizontal();
-
-            if (GUILayout.Button("Refresh internet"))
-                RefreshInternet();
-
-            if (GUILayout.Button("Refresh LAN"))
-                RefreshLan();
-
-            GUILayout.EndHorizontal();
-
-            _listScrollPosition = GUILayout.BeginScrollView(_listScrollPosition);
-
-            foreach (ServerListing serverListing in _serverListings)
-            {
-                GUILayout.BeginHorizontal();
-                GUILayout.Label(serverListing.Name, GUILayout.Width(200f));
-                GUILayout.Label(serverListing.MapName, GUILayout.Width(90f));
-                GUILayout.Label($"{serverListing.PlayerCount}/{serverListing.MaximumPlayers}", GUILayout.Width(50f));
-                GUILayout.Label($"{serverListing.PingMilliseconds} ms", GUILayout.Width(60f));
-
-                if (GUILayout.Button("Join"))
-                    Join(serverListing.Address);
-
-                GUILayout.EndHorizontal();
-            }
-
-            GUILayout.EndScrollView();
-
-            SampleGUI.Section("Join by address");
-            _serverAddressText = SampleGUI.Field("Fake address", _serverAddressText);
-
-            if (GUILayout.Button("Join address"))
-                Join(_serverAddressText.Trim());
-
-            SampleGUI.EndPanel();
+        private static void SetActive(GameObject gameObject, bool isActive)
+        {
+            if (gameObject.activeSelf != isActive)
+                gameObject.SetActive(isActive);
         }
 
         private void RefreshInternet()
@@ -153,12 +168,13 @@ namespace FishPunch.Samples.DedicatedServer
         {
             CancelSearch();
             _serverListings.Clear();
-            _serverList = serverList;
+            RefreshList();
+            _serverQuery = serverList;
 
             bool isAnswered = await serverList.RunQueryAsync(_searchTimeoutSeconds);
 
             // A newer search, a join or this panel's destruction cancelled and disposed this one, so its answer is stale.
-            if (serverList != _serverList)
+            if (serverList != _serverQuery)
                 return;
 
             // Facepunch ends a query unanswered only when it was cancelled or Steam went away.
@@ -177,19 +193,20 @@ namespace FishPunch.Samples.DedicatedServer
             }
 
             CancelSearch();
-            _statusText = _serverListings.Count == 0 ? "No servers found." : $"Servers found: {_serverListings.Count}.";
+            RefreshList();
+            _statusText = _serverListings.Count == 0 ? "No servers found." : "Pick a server to join.";
         }
 
         private void CancelSearch()
         {
-            if (_serverList is null)
+            if (_serverQuery is null)
                 return;
 
             // The application's exit shuts Steam down before this object is destroyed, and that shutdown already freed the search.
             if (_steamBootstrap.IsSteamInitialized)
-                _serverList.Dispose();
+                _serverQuery.Dispose();
 
-            _serverList = null;
+            _serverQuery = null;
         }
 
         private void Join(string serverAddress)

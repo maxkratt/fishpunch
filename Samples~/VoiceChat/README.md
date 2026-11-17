@@ -1,6 +1,6 @@
 # Voice Chat
 
-Push to talk over Steam voice. Hold V, and Steam records and compresses your voice. Each chunk goes to the server as an unreliable `ServerRpc` on your player's object, the server relays it to the other players as an unreliable `ObserversRpc`, and each of them decompresses it and plays it on your capsule's `AudioSource`. A capsule lights up green, and its name tag says it is talking, while its player talks. Move your capsule with WASD or the arrow keys.
+Push to talk over Steam voice. Hold V, and Steam records and compresses your voice. Each chunk goes to the server as an unreliable `ServerRpc` on your player's object, the server relays it to the other players as an unreliable `ObserversRpc`, and each of them decompresses it and plays it on your capsule's `AudioSource`. A capsule lights up green, and a speaking icon shows over its name tag, while its player talks. Move your capsule with WASD or the arrow keys.
 
 ## Requirements
 
@@ -12,7 +12,7 @@ Push to talk over Steam voice. Hold V, and Steam records and compresses your voi
 1. Open `Scenes/FishPunchVoiceChat.unity`.
 2. On the first account, press **Host**, then **Copy my SteamID** and send it to the second account.
 3. On the second account, paste the SteamID and press **Join**.
-4. Hold V on either account and talk. The other hears you and sees your capsule light up and your name tag say you are talking. You never hear yourself.
+4. Hold V on either account and talk. The other hears you and sees your capsule light up and the speaking icon over your name. You never hear yourself.
 
 ## What to look at
 

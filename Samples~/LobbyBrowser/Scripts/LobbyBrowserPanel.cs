@@ -6,13 +6,14 @@ using FishNet.Transporting.FishPunch;
 using Steamworks;
 using Steamworks.Data;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace FishPunch.Samples.LobbyBrowser
 {
     /// <summary>
-    /// A public lobby list with distance filtering and an estimated ping per lobby: hosts open public lobbies, and players search, pick
-    /// one by its ping and join.
+    /// A public lobby list with distance filtering and an estimated ping per lobby.
     /// </summary>
+    /// <remarks>The panel is a canvas in the scene; this script fills its texts, shows or hides its parts and listens to its buttons.</remarks>
     /// <remarks>
     /// The ping is estimated without contacting the host: the host publishes its Steam ping location as lobby data, and each searcher
     /// combines it with its own through <see cref="SteamNetworkingUtils.EstimatePingTo"/>.
@@ -38,9 +39,42 @@ namespace FishPunch.Samples.LobbyBrowser
         [SerializeField]
         private int _maximumSearchResults = 20;
 
-        [Tooltip("The skin the panel draws with. Empty uses the FishPunch sample skin.")]
+        [Header("Panel")]
+        [Tooltip("The status line under the title.")]
         [SerializeField]
-        private GUISkin _guiSkin;
+        private Text _statusLabel;
+
+        [Tooltip("The part shown while browsing: name field, host button, distance tabs, search button and list.")]
+        [SerializeField]
+        private GameObject _browseGroup;
+
+        [Tooltip("The part shown while hosting or in a lobby.")]
+        [SerializeField]
+        private GameObject _lobbyGroup;
+
+        [Tooltip("The line naming the current lobby.")]
+        [SerializeField]
+        private Text _lobbyLabel;
+
+        [SerializeField]
+        private InputField _lobbyNameField;
+
+        [SerializeField]
+        private Button _hostButton;
+
+        [SerializeField]
+        private Button _searchButton;
+
+        [SerializeField]
+        private Button _leaveButton;
+
+        [Tooltip("The distance tabs, in the order Close, Default, Far, Worldwide.")]
+        [SerializeField]
+        private SampleTabs _distanceTabs;
+
+        [Tooltip("The lobby list, hidden until a search finds a lobby.")]
+        [SerializeField]
+        private SampleList _lobbyList;
         #endregion
 
         #region Private.
@@ -55,13 +89,9 @@ namespace FishPunch.Samples.LobbyBrowser
         private uint _leaveCount;
         private uint _searchCount;
         private string _statusText = "Search for lobbies, or host one.";
-        private string _lobbyNameText = string.Empty;
-        private string _listHeaderText = string.Empty;
-        private Vector2 _listScrollPosition;
-        private SampleSkin _sampleSkin;
+        private ulong _shownLobbyId;
         private readonly List<LobbyListing> _lobbyListings = new();
 
-        private static readonly string[] LobbyDistanceNames = { "Close", "Default", "Far", "Worldwide" };
         /// <summary>
         /// Every developer testing on App ID 480 shares one lobby list, so this sample's lobbies carry a tag its searches filter to.
         /// </summary>
@@ -84,13 +114,14 @@ namespace FishPunch.Samples.LobbyBrowser
             }
 
             _transport = _networkManager.TransportManager.GetTransport<FishPunchTransport>();
+            BindPanel();
 
             // The bootstrap wakes first, so Steam is up here or never will be.
             if (!_steamBootstrap.IsSteamInitialized || _transport == null)
                 return;
 
             _isReady = true;
-            _lobbyNameText = $"{SteamClient.Name}'s lobby";
+            _lobbyNameField.text = $"{SteamClient.Name}'s lobby";
             _networkManager.ClientManager.OnClientConnectionState += OnClientConnectionState;
             _steamBootstrap.SteamShutdownStarted += OnSteamShutdownStarted;
 
@@ -100,8 +131,6 @@ namespace FishPunch.Samples.LobbyBrowser
 
         private void OnDestroy()
         {
-            _sampleSkin?.Destroy();
-
             if (!_isReady)
                 return;
 
@@ -112,67 +141,64 @@ namespace FishPunch.Samples.LobbyBrowser
             SteamMatchmaking.OnLobbyGameCreated -= OnLobbyGameCreated;
         }
 
-        #region Drawing.
-        private void OnGUI()
+        #region Panel.
+        private void BindPanel()
         {
-            // The sample skin reads the current skin as it is made, which only works inside OnGUI.
-            if (_guiSkin == null)
-                _sampleSkin ??= new SampleSkin();
-
-            SampleGUI.BeginPanel(_guiSkin != null ? _guiSkin : _sampleSkin.Skin, 460f, "Lobby Browser");
-
-            if (!_isReady)
-            {
-                SampleGUI.Subtitle("Steam is not running, or the NetworkManager has no FishPunch transport, so this peer cannot host or join.");
-                SampleGUI.EndPanel();
-
-                return;
-            }
-
-            SampleGUI.Subtitle(_statusText);
-
-            if (_hasStarted)
-            {
-                if (_lobby is Lobby lobby)
-                    SampleGUI.Subtitle(_isLobbyOwner ? $"Hosting lobby {lobby.Id.Value}." : $"In lobby {lobby.Id.Value}.");
-
-                if (GUILayout.Button("Leave"))
-                    Leave("Left the lobby.");
-            }
-            else
-            {
-                DrawBrowser();
-            }
-
-            SampleGUI.EndPanel();
+            _hostButton.onClick.AddListener(Host);
+            _searchButton.onClick.AddListener(Search);
+            _leaveButton.onClick.AddListener(() => Leave("Left the lobby."));
+            _distanceTabs.Selected = (int)_lobbyDistance;
+            _distanceTabs.SelectedChanged += index => _lobbyDistance = (LobbyDistance)index;
+            _lobbyList.SetCount(0);
         }
 
-        private void DrawBrowser()
+        /// <summary>
+        /// Copies the state the Steam and FishNet code keeps onto the panel. Each setter skips a value it already holds.
+        /// </summary>
+        private void Update()
         {
-            SampleGUI.Caption("LOBBY NAME");
-            _lobbyNameText = GUILayout.TextField(_lobbyNameText);
-
-            if (SampleGUI.PrimaryButton("Host public lobby"))
-                Host();
-
-            SampleGUI.Divider();
-            _lobbyDistance = (LobbyDistance)SampleGUI.Tabs((int)_lobbyDistance, LobbyDistanceNames);
-
-            if (GUILayout.Button("Search"))
-                Search();
-
-            if (_lobbyListings.Count == 0)
-                return;
-
-            _listScrollPosition = SampleGUI.BeginList(_listHeaderText, _lobbyListings.Count, _listScrollPosition);
-
-            foreach (LobbyListing lobbyListing in _lobbyListings)
+            if (!_isReady)
             {
-                if (SampleGUI.ListRow(lobbyListing.Name, lobbyListing.MembersText, lobbyListing.PingText, "Join"))
-                    JoinLobby(lobbyListing.Lobby);
+                _statusLabel.text = "Steam is not running, or the NetworkManager has no FishPunch transport, so this peer cannot host or join.";
+                _browseGroup.SetActive(false);
+                _lobbyGroup.SetActive(false);
+
+                return;
             }
 
-            SampleGUI.EndList();
+            _statusLabel.text = _statusText;
+            _browseGroup.SetActive(!_hasStarted);
+            _lobbyGroup.SetActive(_hasStarted);
+
+            ulong lobbyId = _lobby is Lobby lobby ? lobby.Id.Value : 0;
+
+            if (lobbyId != _shownLobbyId)
+            {
+                _shownLobbyId = lobbyId;
+                _lobbyLabel.text = lobbyId == 0 ? string.Empty : _isLobbyOwner ? $"Hosting lobby {lobbyId}." : $"In lobby {lobbyId}.";
+            }
+
+            _lobbyLabel.gameObject.SetActive(lobbyId != 0);
+        }
+
+        /// <summary>
+        /// Fills the list from the last search.
+        /// </summary>
+        private void RefreshList()
+        {
+            _lobbyList.SetHeader(_lobbyListings.Count == 1 ? "1 LOBBY FOUND" : $"{_lobbyListings.Count} LOBBIES FOUND");
+            _lobbyList.SetCount(_lobbyListings.Count);
+
+            for (int i = 0; i < _lobbyListings.Count; i++)
+            {
+                LobbyListing lobbyListing = _lobbyListings[i];
+                Lobby lobby = lobbyListing.Lobby;
+                SampleListRow row = _lobbyList.GetRow(i);
+                row.SetLabel(0, lobbyListing.Name);
+                row.SetLabel(1, lobbyListing.MembersText);
+                row.SetLabel(2, lobbyListing.PingText);
+                row.SetButton("Join", () => JoinLobby(lobby));
+            }
         }
         #endregion
 
@@ -235,7 +261,7 @@ namespace FishPunch.Samples.LobbyBrowser
             lobby.SetPublic();
             lobby.SetJoinable(true);
             lobby.SetData(SampleKey, SampleValue);
-            lobby.SetData(NameKey, _lobbyNameText);
+            lobby.SetData(NameKey, _lobbyNameField.text);
             PublishPingLocation(lobby);
 
             // The server is already listening, so players may dial it from here on.
@@ -269,8 +295,8 @@ namespace FishPunch.Samples.LobbyBrowser
             }
 
             _lobbyListings.Sort(LobbyListing.CompareByPing);
-            _listHeaderText = _lobbyListings.Count == 1 ? "1 LOBBY FOUND" : $"{_lobbyListings.Count} LOBBIES FOUND";
             _statusText = _lobbyListings.Count == 0 ? "No lobbies found at that distance, or the search failed." : "Pick a lobby to join.";
+            RefreshList();
         }
 
         private async void JoinLobby(Lobby lobby)
@@ -457,7 +483,7 @@ namespace FishPunch.Samples.LobbyBrowser
             public readonly string Name;
             public readonly int PingMilliseconds;
             /// <summary>
-            /// The member count and ping written out once, so drawing the list each pass makes no strings.
+            /// The member count and ping written out once, when the search answers.
             /// </summary>
             public readonly string MembersText;
             public readonly string PingText;

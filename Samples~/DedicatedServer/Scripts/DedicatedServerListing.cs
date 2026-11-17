@@ -2,6 +2,7 @@ using FishNet.Managing;
 using FishNet.Transporting.FishPunch;
 using Steamworks;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace FishPunch.Samples.DedicatedServer
 {
@@ -43,11 +44,24 @@ namespace FishPunch.Samples.DedicatedServer
         [SerializeField]
         private int _maximumPlayers = 16;
 
-        [Tooltip("The skin the panel draws with. Empty uses Unity's own.")]
+        [Header("Panel")]
+        [Tooltip("The line under the title, naming the server and its map.")]
         [SerializeField]
-        private GUISkin _guiSkin;
+        private Text _statusLabel;
+
+        [Tooltip("The server's details: its SteamID, fake address and player count, one row each.")]
+        [SerializeField]
+        private SampleList _detailList;
 
         private FishPunchTransport _transport;
+        private ulong _shownSteamId = ulong.MaxValue;
+        private string _shownFakeAddress;
+        private int _shownPlayerCount = -1;
+        private bool _hasShownFakeAddress;
+
+        private const int SteamIdRow = 0;
+        private const int FakeAddressRow = 1;
+        private const int PlayersRow = 2;
 
         private void Awake()
         {
@@ -64,10 +78,19 @@ namespace FishPunch.Samples.DedicatedServer
             // The bootstrap wakes first, so the game server is up here or never will be.
             if (!_steamBootstrap.IsSteamInitialized || _transport == null)
             {
+                _statusLabel.text = "The Steam game server did not start, or the NetworkManager has no FishPunch transport.";
+                _detailList.SetCount(0);
                 enabled = false;
 
                 return;
             }
+
+            _statusLabel.text = $"{_serverName} on {_mapName}";
+            _detailList.SetHeader("SERVER");
+            _detailList.SetCount(3);
+            _detailList.GetRow(SteamIdRow).SetLabel(0, "Game server SteamID");
+            _detailList.GetRow(FakeAddressRow).SetLabel(0, "Fake address");
+            _detailList.GetRow(PlayersRow).SetLabel(0, "Players");
 
             SteamServer.ServerName = _serverName;
             SteamServer.MapName = _mapName;
@@ -90,17 +113,32 @@ namespace FishPunch.Samples.DedicatedServer
                 _transport.OnFakeAddressChanged -= OnFakeAddressChanged;
         }
 
-        private void OnGUI()
+        /// <summary>
+        /// Copies the server's state onto the panel when it changes.
+        /// </summary>
+        private void Update()
         {
-            if (!enabled)
-                return;
+            // The game server's SteamID arrives when it logs on, after the scene starts.
+            if (_steamBootstrap.OwnSteamId != _shownSteamId)
+            {
+                _shownSteamId = _steamBootstrap.OwnSteamId;
+                _detailList.GetRow(SteamIdRow).SetLabel(1, _shownSteamId == 0 ? "Logging on" : _shownSteamId.ToString());
+            }
 
-            SampleGUI.BeginPanel(_guiSkin, 464f, "FishPunch Dedicated Server");
-            GUILayout.Label($"{_serverName} on {_mapName}");
-            GUILayout.Label($"Game server SteamID: {_steamBootstrap.OwnSteamId}");
-            GUILayout.Label(string.IsNullOrEmpty(_transport.FakeAddress) ? "Waiting for Steam to grant a fake address." : $"Fake address: {_transport.FakeAddress}");
-            GUILayout.Label($"Players: {_networkManager.ServerManager.Clients.Count}");
-            SampleGUI.EndPanel();
+            if (!_hasShownFakeAddress || _transport.FakeAddress != _shownFakeAddress)
+            {
+                _hasShownFakeAddress = true;
+                _shownFakeAddress = _transport.FakeAddress;
+                _detailList.GetRow(FakeAddressRow).SetLabel(1, string.IsNullOrEmpty(_shownFakeAddress) ? "Waiting for Steam" : _shownFakeAddress);
+            }
+
+            int playerCount = _networkManager.ServerManager.Clients.Count;
+
+            if (playerCount != _shownPlayerCount)
+            {
+                _shownPlayerCount = playerCount;
+                _detailList.GetRow(PlayersRow).SetLabel(1, $"{playerCount} / {_maximumPlayers}");
+            }
         }
 
         /// <summary>

@@ -8,9 +8,8 @@ Documentation and agent skill.
 Lobby Browser, Dedicated Server and Voice Chat samples.
 - Samples: Lobby Browser (public lobbies with a distance filter and estimated ping), Dedicated Server (a Steam game server on Fake IP listed in Steam's server browser, and a browser that joins it), and Voice Chat (push to talk over Steam voice).
 - `PlayerNameTag.IsSpeaking` in the Shared sample shows that a player is talking.
-- `SampleSkin` in the Shared sample, a Steam-styled IMGUI skin built in code, and `SampleGUI` helpers for subtitles, captions, dividers, a main button, tabs and lists. The Lobby Browser draws with it.
-- Lobby Browser (uGUI) sample: the Lobby Browser with its panel built in uGUI, for comparing against IMGUI.
-- The Lobby Browser centres the lobby line while hosting, and `PlayerNameTag` draws a speaking icon over a talking player's name.
+- Every sample panel is a uGUI canvas in its scene, in one Steam-styled theme: the Shared sample's nine-sliced sprites (panel, fields, green and blue buttons, tabs, lists), and `SampleCanvas`, `SampleTabs`, `SampleList` and `SampleListRow`, which the panels bind to. `PlayerNameTag` is uGUI too, with a speaking icon over a talking player's name.
+- The Lobby Browser centres the lobby line while hosting.
 
 Inspector and Quick Start / Lobbies samples.
 - The inspector has a status box tinted by state, shows how clients reach a running server with a Copy button, groups the settings under Connection, Session and a collapsed Advanced section with units, and offers to add the ticket authenticator and Steam ID sharing.

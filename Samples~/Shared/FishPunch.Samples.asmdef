@@ -5,6 +5,7 @@
         "FishNet.Runtime",
         "FishPunch.Runtime",
         "FishPunch.Steam",
+        "UnityEngine.UI",
         "Unity.InputSystem"
     ],
     "includePlatforms": [

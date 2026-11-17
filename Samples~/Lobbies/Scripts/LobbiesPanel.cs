@@ -7,6 +7,7 @@ using FishNet.Transporting.FishPunch;
 using Steamworks;
 using Steamworks.Data;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace FishPunch.Samples.Lobbies
 {
@@ -18,6 +19,7 @@ namespace FishPunch.Samples.Lobbies
     /// A player joins by an invite or "Join game" in Steam, by a friend's lobby, by a lobby ID, or by launching with
     /// <c>+connect_lobby &lt;lobby id&gt;</c>, which is how Steam starts a game that was not running when its player accepted an invite.
     /// </remarks>
+    /// <remarks>The panel is a canvas in the scene; this script fills its texts, shows or hides its parts and listens to its buttons.</remarks>
     public class LobbiesPanel : MonoBehaviour
     {
         #region Serialized.
@@ -34,9 +36,71 @@ namespace FishPunch.Samples.Lobbies
         [SerializeField]
         private int _maximumLobbyMembers = 8;
 
-        [Tooltip("The skin the panel draws with. Empty uses Unity's own.")]
+        [Header("Panel")]
+        [Tooltip("The status line under the title.")]
         [SerializeField]
-        private GUISkin _guiSkin;
+        private Text _statusLabel;
+
+        [Tooltip("The part shown before hosting or joining.")]
+        [SerializeField]
+        private GameObject _startGroup;
+
+        [Tooltip("The part shown while hosting or in a lobby.")]
+        [SerializeField]
+        private GameObject _lobbyGroup;
+
+        [Tooltip("The lobby type tabs, in the order Public, Friends only, Private.")]
+        [SerializeField]
+        private SampleTabs _lobbyTypeTabs;
+
+        [SerializeField]
+        private Button _hostButton;
+
+        [SerializeField]
+        private Button _refreshFriendsButton;
+
+        [Tooltip("Friends in a lobby of this game, hidden until a refresh finds one.")]
+        [SerializeField]
+        private SampleList _friendList;
+
+        [SerializeField]
+        private InputField _lobbyIdField;
+
+        [SerializeField]
+        private Button _joinLobbyButton;
+
+        [Tooltip("The lobby's buttons, data and members, shown once the lobby is entered.")]
+        [SerializeField]
+        private GameObject _lobbyDetailsGroup;
+
+        [SerializeField]
+        private Button _copyLobbyIdButton;
+
+        [SerializeField]
+        private Button _inviteFriendsButton;
+
+        [Tooltip("The lobby data fields, shown to the lobby's owner.")]
+        [SerializeField]
+        private GameObject _lobbyDataEditGroup;
+
+        [SerializeField]
+        private InputField _gameModeField;
+
+        [SerializeField]
+        private InputField _mapField;
+
+        [SerializeField]
+        private Button _applyLobbyDataButton;
+
+        [Tooltip("The lobby data line, shown to members.")]
+        [SerializeField]
+        private Text _lobbyDataLabel;
+
+        [SerializeField]
+        private SampleList _memberList;
+
+        [SerializeField]
+        private Button _leaveButton;
         #endregion
 
         #region Private.
@@ -53,10 +117,8 @@ namespace FishPunch.Samples.Lobbies
         /// </summary>
         private uint _leaveCount;
         private string _statusText = "Not in a lobby.";
-        private string _lobbyIdText = string.Empty;
-        private Vector2 _memberScrollPosition;
-        private string _gameModeText = "Deathmatch";
-        private string _mapText = "Arena";
+        private bool _isReady;
+        private float _nextListRefreshTime;
         private string _lobbyGameMode = string.Empty;
         private string _lobbyMap = string.Empty;
         private int _lobbyMemberLimit;
@@ -70,8 +132,10 @@ namespace FishPunch.Samples.Lobbies
         /// The argument Steam launches a game with when its player accepted an invite, or joined a friend, while it was not running.
         /// </summary>
         private const string ConnectLobbyArgument = "+connect_lobby";
-        private const int VisibleMemberRowCount = 4;
-        private const float MemberListHeight = 120f;
+        /// <summary>
+        /// How often the lists are read again, for avatars Steam sends some time after they are asked for.
+        /// </summary>
+        private const float ListRefreshIntervalSeconds = 0.25f;
         private const float ServerStartTimeoutSeconds = 10f;
         #endregion
 
@@ -85,16 +149,14 @@ namespace FishPunch.Samples.Lobbies
                 return;
             }
 
-            // The bootstrap wakes first, so Steam is up here or never will be.
             _transport = _networkManager.TransportManager.GetTransport<FishPunchTransport>();
+            BindPanel();
 
+            // The bootstrap wakes first, so Steam is up here or never will be.
             if (!_steamBootstrap.IsSteamInitialized || _transport == null)
-            {
-                enabled = false;
-
                 return;
-            }
 
+            _isReady = true;
             _avatars = new SteamAvatars();
             _networkManager.ClientManager.OnClientConnectionState += OnClientConnectionState;
             _steamBootstrap.SteamShutdownStarted += OnSteamShutdownStarted;
@@ -115,7 +177,7 @@ namespace FishPunch.Samples.Lobbies
 
         private void OnDestroy()
         {
-            if (_avatars is null)
+            if (!_isReady)
                 return;
 
             _avatars.Dispose();
@@ -133,108 +195,101 @@ namespace FishPunch.Samples.Lobbies
             SteamFriends.OnPersonaStateChange -= OnPersonaStateChanged;
         }
 
-        #region Drawing.
-        private void OnGUI()
+        #region Panel.
+        private void BindPanel()
         {
-            SampleGUI.BeginPanel(_guiSkin, 404f, "FishPunch Lobbies");
-
-            if (_avatars is null)
+            _lobbyTypeTabs.Selected = (int)_lobbyType;
+            _lobbyTypeTabs.SelectedChanged += index => _lobbyType = (LobbyType)index;
+            _hostButton.onClick.AddListener(Host);
+            _refreshFriendsButton.onClick.AddListener(RefreshFriendsInLobbies);
+            _joinLobbyButton.onClick.AddListener(JoinLobbyById);
+            _leaveButton.onClick.AddListener(() => Leave("Left the lobby."));
+            _applyLobbyDataButton.onClick.AddListener(() =>
             {
-                GUILayout.Label("Steam is not running, or the NetworkManager has no FishPunch transport, so this peer cannot host or join.");
-                SampleGUI.EndPanel();
+                if (_lobby is Lobby lobby && _isLobbyOwner)
+                    SetLobbyData(lobby);
+            });
+            _copyLobbyIdButton.onClick.AddListener(() =>
+            {
+                if (_lobby is Lobby lobby)
+                    GUIUtility.systemCopyBuffer = lobby.Id.Value.ToString();
+            });
+            _inviteFriendsButton.onClick.AddListener(() =>
+            {
+                if (_lobby is Lobby lobby)
+                    SteamFriends.OpenGameInviteOverlay(lobby.Id);
+            });
+            _friendList.SetCount(0);
+        }
+
+        /// <summary>
+        /// Copies the lobby's state onto the panel. The texts skip a value they already hold.
+        /// </summary>
+        private void Update()
+        {
+            if (!_isReady)
+            {
+                _statusLabel.text = "Steam is not running, or the NetworkManager has no FishPunch transport, so this peer cannot host or join.";
+                SetActive(_startGroup, false);
+                SetActive(_lobbyGroup, false);
 
                 return;
             }
 
-            GUILayout.Label(_statusText);
+            _statusLabel.text = _statusText;
+            SetActive(_startGroup, !_hasStarted);
+            SetActive(_lobbyGroup, _hasStarted);
+            SetActive(_lobbyDetailsGroup, _lobby is not null);
+            SetActive(_lobbyDataEditGroup, _isLobbyOwner);
+            SetActive(_lobbyDataLabel.gameObject, !_isLobbyOwner);
+
+            if (Time.unscaledTime < _nextListRefreshTime)
+                return;
+
+            _nextListRefreshTime = Time.unscaledTime + ListRefreshIntervalSeconds;
 
             if (_hasStarted)
-                DrawLobby();
+                RefreshMemberList();
             else
-                DrawStart();
-
-            SampleGUI.EndPanel();
+                RefreshFriendList();
         }
 
-        private void DrawStart()
+        private void RefreshMemberList()
         {
-            SampleGUI.Section("Host");
-            _lobbyType = (LobbyType)GUILayout.Toolbar((int)_lobbyType, LobbyTypeNames);
+            _lobbyDataLabel.text = _lobbyGameMode.Length == 0 && _lobbyMap.Length == 0 ? "The host has set no lobby data." : $"{_lobbyGameMode} on {_lobbyMap}";
+            _memberList.SetHeader($"MEMBERS {_lobbyMembers.Count} / {_lobbyMemberLimit}");
+            _memberList.SetCount(_lobbyMembers.Count);
 
-            if (GUILayout.Button("Host lobby"))
-                Host();
-
-            SampleGUI.Section("Friends in a lobby");
-
-            if (GUILayout.Button("Refresh friends"))
-                RefreshFriendsInLobbies();
-
-            foreach (LobbyMember friend in _friendsInLobbies)
+            for (int i = 0; i < _lobbyMembers.Count; i++)
             {
-                if (SampleGUI.PlayerRow(_avatars.Get(friend.SteamId), friend.Name, buttonText: "Join"))
-                    JoinLobby(friend.LobbyId);
-            }
-
-            SampleGUI.Section("Join by lobby ID");
-            _lobbyIdText = GUILayout.TextField(_lobbyIdText);
-
-            if (GUILayout.Button("Join lobby"))
-            {
-                if (ulong.TryParse(_lobbyIdText.Trim(), out ulong lobbyId))
-                    JoinLobby(lobbyId);
-                else
-                    _statusText = "That is not a lobby ID.";
+                LobbyMember lobbyMember = _lobbyMembers[i];
+                SampleListRow row = _memberList.GetRow(i);
+                row.SetAvatar(_avatars.Get(lobbyMember.SteamId));
+                row.SetLabel(0, lobbyMember.Name);
+                row.SetBadge(lobbyMember.IsOwner ? "HOST" : null);
             }
         }
 
-        private void DrawLobby()
+        private void RefreshFriendList()
         {
-            if (_lobby is Lobby lobby)
+            _friendList.SetHeader(_friendsInLobbies.Count == 1 ? "1 FRIEND IN A LOBBY" : $"{_friendsInLobbies.Count} FRIENDS IN A LOBBY");
+            _friendList.SetCount(_friendsInLobbies.Count);
+
+            for (int i = 0; i < _friendsInLobbies.Count; i++)
             {
-                GUILayout.BeginHorizontal();
-
-                if (GUILayout.Button("Copy lobby ID"))
-                    GUIUtility.systemCopyBuffer = lobby.Id.Value.ToString();
-
-                if (GUILayout.Button("Invite friends"))
-                    SteamFriends.OpenGameInviteOverlay(lobby.Id);
-
-                GUILayout.EndHorizontal();
-
-                SampleGUI.Section("Lobby data");
-
-                if (_isLobbyOwner)
-                {
-                    _gameModeText = SampleGUI.Field("Game mode", _gameModeText);
-                    _mapText = SampleGUI.Field("Map", _mapText);
-
-                    if (GUILayout.Button("Apply lobby data"))
-                        SetLobbyData(lobby);
-                }
-                else
-                {
-                    GUILayout.Label(_lobbyGameMode.Length == 0 && _lobbyMap.Length == 0 ? "The host has set none." : $"{_lobbyGameMode} on {_lobbyMap}");
-                }
-
-                SampleGUI.Section($"Members {_lobbyMembers.Count} / {_lobbyMemberLimit}");
-
-                // A full lobby would push Leave off a small window, so a long member list scrolls.
-                bool isMemberListScrolling = _lobbyMembers.Count > VisibleMemberRowCount;
-
-                if (isMemberListScrolling)
-                    _memberScrollPosition = GUILayout.BeginScrollView(_memberScrollPosition, GUILayout.Height(MemberListHeight));
-
-                foreach (LobbyMember lobbyMember in _lobbyMembers)
-                    SampleGUI.PlayerRow(_avatars.Get(lobbyMember.SteamId), lobbyMember.Name, badge: lobbyMember.IsOwner ? "HOST" : null);
-
-                if (isMemberListScrolling)
-                    GUILayout.EndScrollView();
+                LobbyMember friend = _friendsInLobbies[i];
+                ulong lobbyId = friend.LobbyId;
+                SampleListRow row = _friendList.GetRow(i);
+                row.SetAvatar(_avatars.Get(friend.SteamId));
+                row.SetLabel(0, friend.Name);
+                row.SetButton("Join", () => JoinLobby(lobbyId));
             }
+        }
 
-            GUILayout.Space(8f);
-
-            if (GUILayout.Button("Leave"))
-                Leave("Left the lobby.");
+        private static void SetActive(GameObject gameObject, bool isActive)
+        {
+            if (gameObject.activeSelf != isActive)
+                gameObject.SetActive(isActive);
         }
         #endregion
 
@@ -303,6 +358,14 @@ namespace FishPunch.Samples.Lobbies
 
             // The server is already listening, so members may dial it from here on.
             lobby.SetGameServer(SteamClient.SteamId);
+        }
+
+        private void JoinLobbyById()
+        {
+            if (ulong.TryParse(_lobbyIdField.text.Trim(), out ulong lobbyId))
+                JoinLobby(lobbyId);
+            else
+                _statusText = "That is not a lobby ID.";
         }
 
         private async void JoinLobby(ulong lobbyId)
@@ -422,8 +485,8 @@ namespace FishPunch.Samples.Lobbies
 
         private void SetLobbyData(Lobby lobby)
         {
-            lobby.SetData(GameModeKey, _gameModeText);
-            lobby.SetData(MapKey, _mapText);
+            lobby.SetData(GameModeKey, _gameModeField.text);
+            lobby.SetData(MapKey, _mapField.text);
         }
 
         private void RefreshLobby(Lobby lobby)

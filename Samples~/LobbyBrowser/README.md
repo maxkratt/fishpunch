@@ -28,4 +28,4 @@ The estimate runs through Steam's relays, so it is not zero even for a lobby on 
 - `LobbyBrowserPanel.CreateLobbyQuery`: the tag, result count and distance filters. Facepunch has no call for Steam's default distance, so Default adds no distance filter.
 - `LobbyBrowserPanel.EstimatePingMilliseconds`: the ping estimate for each lobby.
 - `LobbyBrowserPanel.PublishPingLocation`: the host's side.
-- `LobbyBrowserPanel.DrawBrowser`: the panel, drawn with the Shared sample's `SampleSkin` unless the panel's GUI Skin field is set.
+- `LobbyBrowserPanel.RefreshList`: fills the panel's list, a Shared `SampleList`, from a search.
