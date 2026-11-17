@@ -245,7 +245,11 @@ namespace FishPunch.Samples.LobbyBrowser
             _statusText = "Searching.";
 
             uint searchCount = ++_searchCount;
+
+            // An estimate needs this peer's own relay measurement too, which takes seconds after launch, so it is awaited beside the query.
+            Task pingDataTask = SteamNetworkingUtils.WaitForPingDataAsync();
             Lobby[] lobbies = await CreateLobbyQuery().RequestAsync();
+            await pingDataTask;
 
             // A newer search started, or the scene closed, while Steam was answering.
             if (this == null || searchCount != _searchCount)
