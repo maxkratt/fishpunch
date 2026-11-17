@@ -49,6 +49,11 @@
       "path": "Samples~/LobbyBrowser"
     },
     {
+      "displayName": "Lobby Browser (uGUI)",
+      "description": "The Lobby Browser with its panel built in uGUI, with layout groups and nine-sliced sprites, to compare against the IMGUI panels.",
+      "path": "Samples~/LobbyBrowserUGUI"
+    },
+    {
       "displayName": "Dedicated Server",
       "description": "A headless Steam game server reached by fake IP and listed in Steam's server browser, and a browser scene that lists and joins it.",
       "path": "Samples~/DedicatedServer"
