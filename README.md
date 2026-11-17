@@ -2,7 +2,7 @@
 
 A Steam Networking Sockets transport for [FishNet](https://github.com/FirstGearGames/FishNet), built on [Facepunch.Steamworks](https://github.com/Facepunch/Facepunch.Steamworks). Players host and join each other by SteamID through Valve's relay, dedicated servers run as Steam game servers behind a Fake IP, and two processes can also dial each other by IPv4 or IPv6 address.
 
-> **Status: transport features complete.** Every addressing mode works, with an admission filter, send tuning, Per-Connection Receive, link status, and simulated lag and loss.
+> **Status: samples and docs.** Every addressing mode works, with ticket authentication, Steam ID sharing, an admission filter, send tuning, link status, and simulated lag and loss. The inspector and seven samples are in.
 
 ## Requirements
 
@@ -33,7 +33,33 @@ Steamworks.NET cannot share a project with Facepunch.Steamworks, since both decl
 
 ## Steam
 
-The transport never initializes, pumps or shuts down Steam. Your game does: `SteamClient.Init(appId, false)` before the first start and `SteamClient.RunCallbacks()` every frame, or `SteamServer.Init(...)` on a dedicated server. Shut Steam down only when the game quits.
+The transport never initializes, pumps or shuts down Steam. Your game does: `SteamClient.Init(appId, false)` before the first start and `SteamClient.RunCallbacks()` every frame, or `SteamServer.Init(...)` on a dedicated server. The Shared sample's `SteamBootstrap` does all of this and can serve as a starting point.
+
+| Shape | Addressing | Steam the game initializes | The client sets |
+| --- | --- | --- | --- |
+| Player hosts, friends join | Steam ID (default) | `SteamClient` | **Remote Steam ID** |
+| Dedicated server behind Valve's relay | Fake IP | `SteamServer` on the server | **Remote Address**, the server's fake address |
+| Public port, or two processes on one account | IP Address | `SteamServer`, or `SteamClient` for local tests | **Remote Address**, `ip:port` or `[ipv6]:port` |
+
+A dedicated server runs on `SteamServer.Init(appId, init, false)`, `SteamServer.LogOnAnonymous()` and `SteamServer.RunCallbacks()` every frame, with no Steam client on the machine. A client always uses the user's Steam. A process that wants both must call `SteamClient.Init` first, since the other order throws `VersionMismatch`. Steam ID addressing between two machines needs two Steam accounts; one account across two processes needs IP Address.
+
+### What Facepunch.Steamworks 2.5.2 does not expose
+
+| Feature | What FishPunch does instead |
+| --- | --- |
+| Relay-only Steam ID links | Not available. Steam ID links follow each player's Steam setting for direct connections, so **a player may learn another player's IP address**. Use Fake IP behind a game server where that matters. |
+| Game server login token | Not available. A game server logs on anonymously only, so its SteamID changes each run. Advertise it through the server browser or a fake address, never a stored SteamID. |
+| Choosing the Steam interface | There is no toggle. The transport uses whichever Steam the game initialized: `SteamClient`, or `SteamServer` on a dedicated server. With both up, the client's wins. |
+| Per-connection options | Timeouts, send rates and the send buffer are process wide, applied at each start, and also affect any other Steam connection in the process. |
+| Message flags on receive | Each message carries its channel in one header byte, so each MTU is one byte under Steam's. |
+| Zero-copy send | Each send copies the payload and header, into a reused buffer when unreliable and a pooled array when reliable. No garbage either way. |
+| Simulated jitter, reordering and duplication | Only latency and loss are simulated, through `SetNetworkConditions`. |
+| Steam's estimated send rate in the link status | Left out. `SteamLinkStatus` has the other fields. |
+| Telling the friends list a player is speaking | Not available (see the Voice Chat sample). |
+
+### Shutting Steam down
+
+Shut Steam down only when the game quits: stop FishNet's server and client first, so their closes reach the other side while Steam can still send them, and then call `SteamClient.Shutdown()` or `SteamServer.Shutdown()`. Otherwise the other peer waits out its idle timeout. Keep Steam up across scene loads and leaves. Call Facepunch only while `SteamClient.IsValid` or `SteamServer.IsValid`: some of its calls crash the process once Steam is down. FishPunch makes no Steam call once Steam is down.
 
 ## Connecting
 
@@ -139,6 +165,10 @@ Import them from the Package Manager: select FishPunch, open **Samples**, and pr
 | **Identity Check** | A one-script test bench for ticket authentication and Steam ID sharing. |
 
 The sample scenes' materials are made for URP.
+
+## Agent skill
+
+`Skills~/fishpunch` is a skill for AI coding agents that covers setup, addressing, lobbies, dedicated servers, identity and every setting. Copy the folder into your agent's skills folder.
 
 ## Tests
 

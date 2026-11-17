@@ -1,6 +1,10 @@
 # Changelog
 
 ## FishPunch 0.1.0
+Documentation and agent skill.
+- The README covers which Steam to initialize for each shape, what Facepunch.Steamworks 2.5.2 does not expose and what FishPunch does instead, and shutting Steam down.
+- `Skills~/fishpunch`, a skill for AI coding agents, with every setting in `references/settings.md`.
+
 Lobby Browser, Dedicated Server and Voice Chat samples.
 - Samples: Lobby Browser (public lobbies with a distance filter and estimated ping), Dedicated Server (a Steam game server on Fake IP listed in Steam's server browser, and a browser that joins it), and Voice Chat (push to talk over Steam voice).
 - `PlayerNameTag.IsSpeaking` in the Shared sample shows that a player is talking.
