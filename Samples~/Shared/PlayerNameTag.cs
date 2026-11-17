@@ -5,7 +5,8 @@ using UnityEngine;
 namespace FishPunch.Samples
 {
     /// <summary>
-    /// Draws the Steam name of the player who owns this object above it.
+    /// Draws the Steam name of the player who owns this object above it, and a speaking icon over the name while
+    /// <see cref="IsSpeaking"/> is set.
     /// </summary>
     /// <remarks>
     /// The owner's SteamID comes from <see cref="SteamIdSharing"/>, which the server fills from the link Steam authenticated, so a client
@@ -17,13 +18,26 @@ namespace FishPunch.Samples
         [SerializeField]
         private float _height = 1.4f;
 
+        [Tooltip("The icon drawn over the name while the player is talking. Empty writes (talking) after the name instead.")]
+        [SerializeField]
+        private Texture2D _speakingIcon;
+
+        [Tooltip("The size the speaking icon is drawn at, in pixels.")]
+        [SerializeField]
+        private float _speakingIconSize = 28f;
+
         /// <summary>
-        /// Whether the player is talking, which the tag shows beside the name. The Voice Chat sample sets it.
+        /// Whether the player is talking, which the tag shows with its speaking icon. The Voice Chat sample sets it.
         /// </summary>
         public bool IsSpeaking { get; set; }
 
         private SteamIdSharing _sharing;
         private GUIStyle _style;
+
+        /// <summary>
+        /// The gap between the speaking icon and the name, in pixels.
+        /// </summary>
+        private const float SpeakingIconGap = 2f;
 
         public override void OnStartNetwork()
         {
@@ -46,10 +60,17 @@ namespace FishPunch.Samples
             _style ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
 
             string name = IsOwner ? $"{SteamAvatars.GetName(steamId)} (you)" : SteamAvatars.GetName(steamId);
-            if (IsSpeaking)
+            bool isIconShown = IsSpeaking && _speakingIcon != null;
+
+            if (IsSpeaking && !isIconShown)
                 name += " (talking)";
 
-            GUI.Label(new Rect(screenPoint.x - 100f, Screen.height - screenPoint.y - 12f, 200f, 24f), name, _style);
+            // GUI space grows downwards from the top, where screen space grows upwards from the bottom.
+            Rect nameRect = new(screenPoint.x - 100f, Screen.height - screenPoint.y - 12f, 200f, 24f);
+            GUI.Label(nameRect, name, _style);
+
+            if (isIconShown)
+                GUI.DrawTexture(new Rect(screenPoint.x - _speakingIconSize * 0.5f, nameRect.y - _speakingIconSize - SpeakingIconGap, _speakingIconSize, _speakingIconSize), _speakingIcon);
         }
     }
 }

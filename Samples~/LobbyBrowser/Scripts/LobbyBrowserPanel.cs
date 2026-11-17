@@ -134,7 +134,7 @@ namespace FishPunch.Samples.LobbyBrowser
             if (_hasStarted)
             {
                 if (_lobby is Lobby lobby)
-                    GUILayout.Label(_isLobbyOwner ? $"Hosting lobby {lobby.Id.Value}." : $"In lobby {lobby.Id.Value}.");
+                    SampleGUI.Subtitle(_isLobbyOwner ? $"Hosting lobby {lobby.Id.Value}." : $"In lobby {lobby.Id.Value}.");
 
                 if (GUILayout.Button("Leave"))
                     Leave("Left the lobby.");
