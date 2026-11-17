@@ -36,9 +36,56 @@ namespace FishPunch.Samples
         /// </summary>
         private const string BadgeStyleName = "Badge";
         /// <summary>
+        /// The skin style a panel's subtitle draws with.
+        /// </summary>
+        private const string SubtitleStyleName = "Subtitle";
+        /// <summary>
+        /// The skin style of a caption over a field.
+        /// </summary>
+        private const string CaptionStyleName = "Caption";
+        /// <summary>
+        /// The skin style of a line between parts of a panel.
+        /// </summary>
+        private const string DividerStyleName = "Divider";
+        /// <summary>
+        /// The skin style of a panel's main action button.
+        /// </summary>
+        private const string PrimaryButtonStyleName = "PrimaryButton";
+        /// <summary>
+        /// The skin style of one tab in a row of tabs.
+        /// </summary>
+        private const string TabStyleName = "Tab";
+        /// <summary>
+        /// The skin styles of a list: its frame, its header, each row, and the cells and button in a row.
+        /// </summary>
+        private const string ListStyleName = "List";
+        private const string ListHeaderStyleName = "ListHeader";
+        private const string ListRowStyleName = "ListRow";
+        private const string ListNameStyleName = "ListName";
+        private const string ListDetailStyleName = "ListDetail";
+        private const string ListPingStyleName = "ListPing";
+        private const string ListButtonStyleName = "ListButton";
+        /// <summary>
         /// The distance of a panel from the screen's top left corner, in pixels.
         /// </summary>
-        private const float PanelInset = 10f;
+        private const float PanelInset = 16f;
+        /// <summary>
+        /// The room right of a panel kept inside its drawing area, so a skin's shadow there is not cut off, in pixels.
+        /// </summary>
+        private const float PanelShadowRoom = 40f;
+        /// <summary>
+        /// The gap between two tabs, in pixels.
+        /// </summary>
+        private const float TabGap = 6f;
+        /// <summary>
+        /// The most rows a list shows before it scrolls.
+        /// </summary>
+        private const int ListVisibleRows = 6;
+        /// <summary>
+        /// The widths of a list row's detail and ping cells in a skin without the list styles, in pixels.
+        /// </summary>
+        private const float PlainListDetailWidth = 50f;
+        private const float PlainListPingWidth = 60f;
         /// <summary>
         /// The height of a row holding a button or a text field, in pixels, so its label and avatar centre on the control.
         /// </summary>
@@ -73,9 +120,15 @@ namespace FishPunch.Samples
             if (guiSkin != null)
                 GUI.skin = guiSkin;
 
-            GUILayout.BeginArea(new(PanelInset, PanelInset, width, Screen.height - PanelInset * 2f));
-            GUILayout.BeginVertical(GUI.skin.box);
-            GUILayout.Label(title, GUI.skin.FindStyle(TitleStyleName) ?? GUI.skin.label);
+            // The area starts at the corner and the panel is inset within it, as the area clips what is drawn outside it, and a
+            // skin's shadow falls outside the panel.
+            GUILayout.BeginArea(new(0f, 0f, PanelInset + width + PanelShadowRoom, Screen.height));
+            GUILayout.BeginHorizontal();
+            GUILayout.Space(PanelInset);
+            GUILayout.BeginVertical();
+            GUILayout.Space(PanelInset);
+            GUILayout.BeginVertical(GUI.skin.box, GUILayout.Width(width));
+            GUILayout.Label(title, Style(TitleStyleName, GUI.skin.label));
         }
 
         /// <summary>
@@ -84,7 +137,128 @@ namespace FishPunch.Samples
         public static void EndPanel()
         {
             GUILayout.EndVertical();
+            GUILayout.EndVertical();
+            GUILayout.EndHorizontal();
             GUILayout.EndArea();
+        }
+
+        /// <summary>
+        /// Draws a line of quieter text under a panel's title, such as its status.
+        /// </summary>
+        /// <param name="text">The text.</param>
+        public static void Subtitle(string text) => GUILayout.Label(text, Style(SubtitleStyleName, GUI.skin.label));
+
+        /// <summary>
+        /// Draws a small heading over the field below it.
+        /// </summary>
+        /// <param name="text">The caption, written as it should show. The sample skin draws captions in capitals.</param>
+        public static void Caption(string text) => GUILayout.Label(text, Style(CaptionStyleName, GUI.skin.label));
+
+        /// <summary>
+        /// Draws a line between two parts of a panel. A skin without a divider style draws nothing.
+        /// </summary>
+        public static void Divider()
+        {
+            if (GUI.skin.FindStyle(DividerStyleName) is GUIStyle dividerStyle)
+                GUILayout.Box(GUIContent.none, dividerStyle);
+        }
+
+        /// <summary>
+        /// Draws a panel's main action, which the sample skin draws in green.
+        /// </summary>
+        /// <param name="text">The button's text.</param>
+        /// <returns><see langword="true"/> when the button was clicked this pass.</returns>
+        public static bool PrimaryButton(string text) => GUILayout.Button(text, Style(PrimaryButtonStyleName, GUI.skin.button));
+
+        /// <summary>
+        /// Draws a row of equal tabs, one of them selected.
+        /// </summary>
+        /// <param name="selected">The index of the selected tab.</param>
+        /// <param name="names">Each tab's text.</param>
+        /// <returns>The index of the selected tab after this pass.</returns>
+        public static int Tabs(int selected, string[] names)
+        {
+            if (GUI.skin.FindStyle(TabStyleName) is not GUIStyle tabStyle)
+                return GUILayout.Toolbar(selected, names);
+
+            GUILayout.BeginHorizontal();
+
+            for (int i = 0; i < names.Length; i++)
+            {
+                if (i > 0)
+                    GUILayout.Space(TabGap);
+
+                // A zero minimum gives every tab the same share of the row, whatever its text.
+                if (GUILayout.Toggle(i == selected, names[i], tabStyle, GUILayout.MinWidth(0f), GUILayout.ExpandWidth(true)))
+                    selected = i;
+            }
+
+            GUILayout.EndHorizontal();
+
+            return selected;
+        }
+
+        /// <summary>
+        /// Opens a framed list with a header, which scrolls once it holds more rows than fit. Draw its rows with
+        /// <see cref="ListRow"/> and close it with <see cref="EndList"/>.
+        /// </summary>
+        /// <param name="header">The header's text, such as how many rows follow.</param>
+        /// <param name="rowCount">How many rows follow, which sets the list's height.</param>
+        /// <param name="scrollPosition">The list's scroll position, kept by the caller between passes.</param>
+        /// <returns>The scroll position after this pass.</returns>
+        public static Vector2 BeginList(string header, int rowCount, Vector2 scrollPosition)
+        {
+            GUIStyle rowStyle = Style(ListRowStyleName, GUIStyle.none);
+            GUIStyle buttonStyle = Style(ListButtonStyleName, GUI.skin.button);
+            float buttonHeight = buttonStyle.fixedHeight > 0f ? buttonStyle.fixedHeight : buttonStyle.CalcHeight(GUIContent.none, 0f);
+            float rowHeight = rowStyle.padding.vertical + buttonHeight + buttonStyle.margin.vertical;
+
+            GUILayout.BeginVertical(Style(ListStyleName, GUI.skin.box));
+            GUILayout.Label(header, Style(ListHeaderStyleName, GUI.skin.label));
+
+            return GUILayout.BeginScrollView(scrollPosition, false, false, GUIStyle.none, GUI.skin.verticalScrollbar, GUIStyle.none,
+                GUILayout.Height(rowHeight * Mathf.Min(rowCount, ListVisibleRows)));
+        }
+
+        /// <summary>
+        /// Draws one row of a list: a name, a detail such as a player count, a ping, and a button on the right.
+        /// </summary>
+        /// <param name="name">The row's name.</param>
+        /// <param name="detail">A short detail beside the name.</param>
+        /// <param name="ping">The ping, written out.</param>
+        /// <param name="buttonText">The button's text.</param>
+        /// <returns><see langword="true"/> when the row's button was clicked this pass.</returns>
+        public static bool ListRow(string name, string detail, string ping, string buttonText)
+        {
+            GUIStyle detailStyle = GUI.skin.FindStyle(ListDetailStyleName);
+            GUIStyle pingStyle = GUI.skin.FindStyle(ListPingStyleName);
+
+            GUILayout.BeginHorizontal(Style(ListRowStyleName, GUIStyle.none));
+            GUILayout.Label(name, Style(ListNameStyleName, GUI.skin.label), GUILayout.MinWidth(0f), GUILayout.ExpandWidth(true));
+
+            if (detailStyle is not null)
+                GUILayout.Label(detail, detailStyle);
+            else
+                GUILayout.Label(detail, GUILayout.Width(PlainListDetailWidth));
+
+            if (pingStyle is not null)
+                GUILayout.Label(ping, pingStyle);
+            else
+                GUILayout.Label(ping, GUILayout.Width(PlainListPingWidth));
+
+            bool isClicked = GUILayout.Button(buttonText, Style(ListButtonStyleName, GUI.skin.button));
+            GUILayout.EndHorizontal();
+
+            return isClicked;
+        }
+
+        /// <summary>
+        /// Closes the list <see cref="BeginList"/> opened.
+        /// </summary>
+        public static void EndList()
+        {
+            GUILayout.EndScrollView();
+            GUILayout.EndVertical();
         }
 
         /// <summary>
@@ -165,5 +339,12 @@ namespace FishPunch.Samples
 
             return isClicked;
         }
+
+        /// <summary>
+        /// Finds a named style in the current skin.
+        /// </summary>
+        /// <param name="name">The style's name.</param>
+        /// <param name="fallback">The style to use when the skin has none by that name.</param>
+        private static GUIStyle Style(string name, GUIStyle fallback) => GUI.skin.FindStyle(name) ?? fallback;
     }
 }

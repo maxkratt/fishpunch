@@ -38,7 +38,7 @@ namespace FishPunch.Samples.LobbyBrowser
         [SerializeField]
         private int _maximumSearchResults = 20;
 
-        [Tooltip("The skin the panel draws with. Empty uses Unity's own.")]
+        [Tooltip("The skin the panel draws with. Empty uses the FishPunch sample skin.")]
         [SerializeField]
         private GUISkin _guiSkin;
         #endregion
@@ -56,7 +56,9 @@ namespace FishPunch.Samples.LobbyBrowser
         private uint _searchCount;
         private string _statusText = "Search for lobbies, or host one.";
         private string _lobbyNameText = string.Empty;
+        private string _listHeaderText = string.Empty;
         private Vector2 _listScrollPosition;
+        private SampleSkin _sampleSkin;
         private readonly List<LobbyListing> _lobbyListings = new();
 
         private static readonly string[] LobbyDistanceNames = { "Close", "Default", "Far", "Worldwide" };
@@ -98,6 +100,8 @@ namespace FishPunch.Samples.LobbyBrowser
 
         private void OnDestroy()
         {
+            _sampleSkin?.Destroy();
+
             if (!_isReady)
                 return;
 
@@ -111,17 +115,21 @@ namespace FishPunch.Samples.LobbyBrowser
         #region Drawing.
         private void OnGUI()
         {
-            SampleGUI.BeginPanel(_guiSkin, 464f, "FishPunch Lobby Browser");
+            // The sample skin reads the current skin as it is made, which only works inside OnGUI.
+            if (_guiSkin == null)
+                _sampleSkin ??= new SampleSkin();
+
+            SampleGUI.BeginPanel(_guiSkin != null ? _guiSkin : _sampleSkin.Skin, 460f, "Lobby Browser");
 
             if (!_isReady)
             {
-                GUILayout.Label("Steam is not running, or the NetworkManager has no FishPunch transport, so this peer cannot host or join.");
+                SampleGUI.Subtitle("Steam is not running, or the NetworkManager has no FishPunch transport, so this peer cannot host or join.");
                 SampleGUI.EndPanel();
 
                 return;
             }
 
-            GUILayout.Label(_statusText);
+            SampleGUI.Subtitle(_statusText);
 
             if (_hasStarted)
             {
@@ -141,34 +149,30 @@ namespace FishPunch.Samples.LobbyBrowser
 
         private void DrawBrowser()
         {
-            SampleGUI.Section("Host");
-            _lobbyNameText = SampleGUI.Field("Lobby name", _lobbyNameText);
+            SampleGUI.Caption("LOBBY NAME");
+            _lobbyNameText = GUILayout.TextField(_lobbyNameText);
 
-            if (GUILayout.Button("Host public lobby"))
+            if (SampleGUI.PrimaryButton("Host public lobby"))
                 Host();
 
-            SampleGUI.Section("Search");
-            _lobbyDistance = (LobbyDistance)GUILayout.Toolbar((int)_lobbyDistance, LobbyDistanceNames);
+            SampleGUI.Divider();
+            _lobbyDistance = (LobbyDistance)SampleGUI.Tabs((int)_lobbyDistance, LobbyDistanceNames);
 
             if (GUILayout.Button("Search"))
                 Search();
 
-            _listScrollPosition = GUILayout.BeginScrollView(_listScrollPosition);
+            if (_lobbyListings.Count == 0)
+                return;
+
+            _listScrollPosition = SampleGUI.BeginList(_listHeaderText, _lobbyListings.Count, _listScrollPosition);
 
             foreach (LobbyListing lobbyListing in _lobbyListings)
             {
-                GUILayout.BeginHorizontal();
-                GUILayout.Label(lobbyListing.Name, GUILayout.Width(190f));
-                GUILayout.Label($"{lobbyListing.MemberCount}/{lobbyListing.MemberLimit}", GUILayout.Width(50f));
-                GUILayout.Label(lobbyListing.PingMilliseconds == UnsetPingMilliseconds ? "? ms" : $"{lobbyListing.PingMilliseconds} ms", GUILayout.Width(60f));
-
-                if (GUILayout.Button("Join"))
+                if (SampleGUI.ListRow(lobbyListing.Name, lobbyListing.MembersText, lobbyListing.PingText, "Join"))
                     JoinLobby(lobbyListing.Lobby);
-
-                GUILayout.EndHorizontal();
             }
 
-            GUILayout.EndScrollView();
+            SampleGUI.EndList();
         }
         #endregion
 
@@ -265,7 +269,8 @@ namespace FishPunch.Samples.LobbyBrowser
             }
 
             _lobbyListings.Sort(LobbyListing.CompareByPing);
-            _statusText = _lobbyListings.Count == 0 ? "No lobbies found at that distance, or the search failed." : $"Lobbies found: {_lobbyListings.Count}.";
+            _listHeaderText = _lobbyListings.Count == 1 ? "1 LOBBY FOUND" : $"{_lobbyListings.Count} LOBBIES FOUND";
+            _statusText = _lobbyListings.Count == 0 ? "No lobbies found at that distance, or the search failed." : "Pick a lobby to join.";
         }
 
         private async void JoinLobby(Lobby lobby)
@@ -450,17 +455,20 @@ namespace FishPunch.Samples.LobbyBrowser
         {
             public readonly Lobby Lobby;
             public readonly string Name;
-            public readonly int MemberCount;
-            public readonly int MemberLimit;
             public readonly int PingMilliseconds;
+            /// <summary>
+            /// The member count and ping written out once, so drawing the list each pass makes no strings.
+            /// </summary>
+            public readonly string MembersText;
+            public readonly string PingText;
 
             public LobbyListing(Lobby lobby, string name, int memberCount, int memberLimit, int pingMilliseconds)
             {
                 Lobby = lobby;
                 Name = name;
-                MemberCount = memberCount;
-                MemberLimit = memberLimit;
                 PingMilliseconds = pingMilliseconds;
+                MembersText = $"{memberCount} / {memberLimit}";
+                PingText = pingMilliseconds == UnsetPingMilliseconds ? "? ms" : $"{pingMilliseconds} ms";
             }
 
             /// <remarks>The unset ping wraps to the largest unsigned value, so it sorts last.</remarks>
