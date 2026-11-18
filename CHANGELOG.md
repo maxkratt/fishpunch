@@ -12,7 +12,7 @@ Lobby Browser, Dedicated Server and Voice Chat samples.
 - The Lobby Browser centres the lobby line while hosting.
 
 Inspector and Quick Start / Lobbies samples.
-- The inspector has a status box tinted by state, shows how clients reach a running server with a Copy button, groups the settings under Connection, Session and a collapsed Advanced section with units, and offers to add the ticket authenticator and Steam ID sharing.
+- The inspector has a status box tinted by state, shows how clients reach a running server with a Copy button, groups the settings under Connection, Session and a collapsed Advanced section with units, and adds or removes the ticket authenticator and Steam ID sharing with one button each. Without Steam ID sharing nothing extra is sent; the server still reads SteamIDs from `TryGetSteamId`.
 - Samples: Shared (Steam bootstrap and helpers), Quick Start (host or join by SteamID and move a capsule), and Lobbies (Steam lobbies, invites, lobby data, and joining from `+connect_lobby`).
 
 Ticket authentication and Steam ID sharing.

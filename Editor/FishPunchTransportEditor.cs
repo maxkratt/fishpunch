@@ -359,7 +359,7 @@ namespace FishNet.Transporting.FishPunch.Editing
         }
 
         /// <summary>
-        /// Draws the optional identity components on this GameObject, each with a button to add it.
+        /// Draws the optional identity components on this GameObject, each with a button that adds it, or removes it once added.
         /// </summary>
         private void DrawIdentityGroup()
         {
@@ -370,7 +370,7 @@ namespace FishNet.Transporting.FishPunch.Editing
 
             DrawHeader("Identity");
             DrawComponentRow(gameObject, AuthenticatorTypeName, "Ticket Authentication", "Admits a client only once Steam validates its auth ticket. Assign it as the ServerManager's Authenticator if FishNet does not find it here.");
-            DrawComponentRow(gameObject, SharingTypeName, "Share Steam IDs", "Tells every peer the SteamID of every client.");
+            DrawComponentRow(gameObject, SharingTypeName, "Share Steam IDs", "Tells every client the SteamID of every other client. Off sends nothing; the server still reads each client's SteamID from the transport's TryGetSteamId.");
         }
 
         private static void DrawComponentRow(GameObject gameObject, string typeName, string label, string tooltip)
@@ -381,14 +381,23 @@ namespace FishNet.Transporting.FishPunch.Editing
                 return;
 
             Rect rowRect = EditorGUILayout.GetControlRect();
-            bool isPresent = gameObject.GetComponent(componentType) != null;
+            UnityEngine.Component component = gameObject.GetComponent(componentType);
+            bool isPresent = component != null;
 
             EditorGUI.LabelField(new Rect(rowRect.x, rowRect.y, rowRect.width - CopyButtonWidth - 4f, rowRect.height), new GUIContent(label, tooltip), new GUIContent(isPresent ? "On" : "Off"));
 
-            using (new EditorGUI.DisabledScope(isPresent || Application.isPlaying))
+            using (new EditorGUI.DisabledScope(Application.isPlaying))
             {
-                if (GUI.Button(new Rect(rowRect.xMax - CopyButtonWidth, rowRect.y, CopyButtonWidth, rowRect.height), "Add", EditorStyles.miniButton))
+                if (!GUI.Button(new Rect(rowRect.xMax - CopyButtonWidth, rowRect.y, CopyButtonWidth, rowRect.height), isPresent ? "Remove" : "Add", EditorStyles.miniButton))
+                    return;
+
+                if (isPresent)
+                    Undo.DestroyObjectImmediate(component);
+                else
                     Undo.AddComponent(gameObject, componentType);
+
+                // The click ends this inspector's pass, which no longer matches the components it was laid out for.
+                GUIUtility.ExitGUI();
             }
         }
         #endregion
