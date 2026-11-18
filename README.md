@@ -2,7 +2,7 @@
 
 A Steam Networking Sockets transport for [FishNet](https://github.com/FirstGearGames/FishNet), built on [Facepunch.Steamworks](https://github.com/Facepunch/Facepunch.Steamworks). Players host and join each other by SteamID through Valve's relay, dedicated servers run as Steam game servers behind a Fake IP, and two processes can also dial each other by IPv4 or IPv6 address.
 
-> **Status: samples and docs.** Every addressing mode works, with ticket authentication, Steam ID sharing, an admission filter, send tuning, link status, and simulated lag and loss. The inspector and seven samples are in.
+> **Status: samples and docs.** Every addressing mode works, with ticket authentication, optional Steam ID sharing, an admission filter, send tuning, link status, and simulated lag and loss. The inspector and seven samples are in.
 
 ## Requirements
 
@@ -135,9 +135,11 @@ The server opens sessions on `SteamUser` when `SteamClient` is up, otherwise on 
 
 ### Sharing Steam IDs
 
-`SteamIdSharing` tells every client the SteamID of every other client once FishNet authenticates it:
+Turn on **Share Steam IDs With Clients** on the transport, on the server and every client, and it tells every client the SteamID of every other client once FishNet authenticates it. Off, it registers and sends nothing, and the server still reads each client's SteamID from `transport.TryGetSteamId`. The IDs are read from `SharedSteamIds`:
 
 ```csharp
+SharedSteamIds sharing = transport.SharedSteamIds;
+
 if (sharing.TryGetSteamId(connection, out ulong steamId))
     nameLabel.text = new Friend(steamId).Name;
 

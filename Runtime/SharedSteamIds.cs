@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using FishNet.Broadcast;
 using FishNet.Connection;
 using FishNet.Managing;
 using UnityEngine;
@@ -7,27 +8,25 @@ using UnityEngine;
 namespace FishNet.Transporting.FishPunch
 {
     /// <summary>
-    /// Tells every client the SteamID of every other client, so any peer can look up who a connection is playing as.
+    /// The SteamID of every client, as each peer knows it, filled while <see cref="FishPunchTransport.ShareSteamIds"/> is on.
     /// </summary>
     /// <remarks>
     /// <para>
-    /// Add it beside the <see cref="NetworkManager"/> on every peer. The server records each client's SteamID as FishPunch authenticated
-    /// its link once FishNet authenticates the client, tells the others, and sends the newcomer everyone already present. Clients of any
-    /// other transport under Multipass have no SteamID and are left out.
+    /// The server records each client's SteamID as FishPunch authenticated its link once FishNet authenticates the client, tells the others,
+    /// and sends the newcomer everyone already present. Clients of any other transport under Multipass have no SteamID and are left out.
     /// </para>
     /// <para>
-    /// Only the server's records are authoritative: a client learns them from the server and cannot vouch for anyone itself.
+    /// Only the server's records are authoritative: a client learns them from the server and cannot vouch for anyone itself. While sharing
+    /// is off nothing is registered or sent, and this stays empty.
     /// </para>
     /// </remarks>
-    [DisallowMultipleComponent]
-    [AddComponentMenu("FishNet/Transport/FishPunch Steam ID Sharing")]
-    public class SteamIdSharing : MonoBehaviour
+    public sealed class SharedSteamIds
     {
         #region Public.
         /// <summary>
         /// Raised on any peer when a client's SteamID becomes known, or when the client leaves.
         /// </summary>
-        /// <remarks>Also raised, as a leave, for every entry dropped when this peer's server or client stops.</remarks>
+        /// <remarks>Also raised, as a leave, for every entry dropped when this peer's server or client stops, or sharing is turned off.</remarks>
         public event SteamIdChangedHandler SteamIdChanged;
 
         /// <summary>
@@ -43,17 +42,13 @@ namespace FishNet.Transporting.FishPunch
         public IReadOnlyDictionary<int, ulong> SteamIds => _steamIdsByClientId;
         #endregion
 
-        #region Serialized.
-        [Tooltip("The NetworkManager to share Steam IDs on. Found on this GameObject or its parents when left empty.")]
-        [SerializeField]
-        private NetworkManager _networkManager;
-        #endregion
-
         #region Private.
         private readonly Dictionary<int, ulong> _steamIdsByClientId = new();
         private readonly Dictionary<ulong, int> _clientIdsBySteamId = new();
-        private bool _isSubscribed;
+        private NetworkManager _networkManager;
         #endregion
+
+        internal SharedSteamIds() { }
 
         /// <summary>
         /// Gets the SteamID of a connected client.
@@ -102,60 +97,37 @@ namespace FishNet.Transporting.FishPunch
             return clients.TryGetValue(clientId, out connection);
         }
 
-        private void Awake()
+        #region Starting and stopping.
+        /// <summary>
+        /// Starts sharing on a NetworkManager, or stops when it is null. Stopping forgets every client.
+        /// </summary>
+        internal void SetNetworkManager(NetworkManager networkManager)
         {
-            if (_networkManager == null)
-                _networkManager = GetComponentInParent<NetworkManager>();
-
-            if (_networkManager == null)
-            {
-                Debug.LogError($"{nameof(SteamIdSharing)} on [{name}] found no NetworkManager. Assign one, or add it beside the NetworkManager.", this);
-
+            if (networkManager == _networkManager)
                 return;
+
+            if (_networkManager != null)
+            {
+                _networkManager.ServerManager.OnAuthenticationResult -= OnServerAuthenticationResult;
+                _networkManager.ServerManager.OnRemoteConnectionState -= OnRemoteConnectionState;
+                _networkManager.ServerManager.OnServerConnectionState -= OnServerConnectionState;
+                _networkManager.ClientManager.UnregisterBroadcast<SteamIdBroadcast>(OnSteamIdReceived);
+                _networkManager.ClientManager.OnClientConnectionState -= OnClientConnectionState;
+                ForgetAll();
             }
 
-            // A NetworkManager on this same GameObject may not have built its managers yet; Start subscribes then.
-            if (_networkManager.ServerManager != null)
-                Subscribe();
-        }
+            _networkManager = networkManager;
 
-        private void Start()
-        {
-            if (_networkManager != null)
-                Subscribe();
-        }
-
-        private void OnDestroy() => Unsubscribe();
-
-        private void Subscribe()
-        {
-            if (_isSubscribed)
+            if (_networkManager == null)
                 return;
 
-            _isSubscribed = true;
             _networkManager.ServerManager.OnAuthenticationResult += OnServerAuthenticationResult;
             _networkManager.ServerManager.OnRemoteConnectionState += OnRemoteConnectionState;
             _networkManager.ServerManager.OnServerConnectionState += OnServerConnectionState;
             _networkManager.ClientManager.RegisterBroadcast<SteamIdBroadcast>(OnSteamIdReceived);
             _networkManager.ClientManager.OnClientConnectionState += OnClientConnectionState;
         }
-
-        private void Unsubscribe()
-        {
-            if (!_isSubscribed)
-                return;
-
-            _isSubscribed = false;
-
-            if (_networkManager == null)
-                return;
-
-            _networkManager.ServerManager.OnAuthenticationResult -= OnServerAuthenticationResult;
-            _networkManager.ServerManager.OnRemoteConnectionState -= OnRemoteConnectionState;
-            _networkManager.ServerManager.OnServerConnectionState -= OnServerConnectionState;
-            _networkManager.ClientManager.UnregisterBroadcast<SteamIdBroadcast>(OnSteamIdReceived);
-            _networkManager.ClientManager.OnClientConnectionState -= OnClientConnectionState;
-        }
+        #endregion
 
         #region Server.
         /// <summary>
@@ -180,7 +152,7 @@ namespace FishNet.Transporting.FishPunch
                 _networkManager.ServerManager.Broadcast(client, steamIdBroadcast);
             }
 
-            // The host's own client shares this component, and so these records, with its server.
+            // The host's own client shares these records with its server.
             if (isNewcomerLocal)
                 return;
 
@@ -301,9 +273,25 @@ namespace FishNet.Transporting.FishPunch
             }
             catch (Exception exception)
             {
-                Debug.LogException(exception, this);
+                Debug.LogException(exception);
             }
         }
         #endregion
+    }
+
+    /// <summary>
+    /// The server's word to a client that a connected client has a SteamID, or has left, sent while
+    /// <see cref="FishPunchTransport.ShareSteamIds"/> is on.
+    /// </summary>
+    public struct SteamIdBroadcast : IBroadcast
+    {
+        /// <summary>
+        /// The <c>NetworkConnection.ClientId</c> of the client this is about.
+        /// </summary>
+        public int ClientId;
+        /// <summary>
+        /// The client's SteamID64 as Steam authenticated its link, or <see cref="FishPunchTransport.UnsetSteamId"/> when the client has left.
+        /// </summary>
+        public ulong SteamId;
     }
 }

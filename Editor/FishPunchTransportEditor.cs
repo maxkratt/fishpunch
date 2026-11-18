@@ -7,7 +7,7 @@ namespace FishNet.Transporting.FishPunch.Editing
     /// <summary>
     /// The FishPunch Transport inspector. A status box tinted by state heads it, then Facepunch.Steamworks' install state with an import
     /// button, and while a server runs, how clients reach it with a Copy button. Settings follow under Connection and Session, with the
-    /// optional identity components beside them and Steam's process-wide settings in a collapsed Advanced section.
+    /// optional ticket authenticator beside them and Steam's process-wide settings in a collapsed Advanced section.
     /// </summary>
     [CustomEditor(typeof(FishPunchTransport))]
     [CanEditMultipleObjects]
@@ -19,7 +19,6 @@ namespace FishNet.Transporting.FishPunch.Editing
         private const string FacepunchVersionText = "Facepunch.Steamworks 2.5.2";
         private const string SectionExpandedSessionKeyPrefix = "FishPunch.TransportSection.";
         private const string AuthenticatorTypeName = "FishNet.Transporting.FishPunch.SteamTicketAuthenticator, FishPunch.Steam";
-        private const string SharingTypeName = "FishNet.Transporting.FishPunch.SteamIdSharing, FishPunch.Steam";
         private const int SteamDefaultSendRateBytes = 256 * 1024;
         private const int SteamDefaultSendBufferBytes = 512 * 1024;
         private const int SteamDefaultTimeoutSeconds = 10;
@@ -310,6 +309,7 @@ namespace FishNet.Transporting.FishPunch.Editing
         {
             DrawHeader("Session");
             DrawProperty("_maximumClients", "Maximum Clients");
+            DrawProperty("_shareSteamIds", "Share Steam IDs With Clients");
         }
 
         /// <summary>
@@ -359,7 +359,7 @@ namespace FishNet.Transporting.FishPunch.Editing
         }
 
         /// <summary>
-        /// Draws the optional identity components on this GameObject, each with a button that adds it, or removes it once added.
+        /// Draws the optional ticket authenticator on this GameObject, with a button that adds it, or removes it once added.
         /// </summary>
         private void DrawIdentityGroup()
         {
@@ -370,7 +370,6 @@ namespace FishNet.Transporting.FishPunch.Editing
 
             DrawHeader("Identity");
             DrawComponentRow(gameObject, AuthenticatorTypeName, "Ticket Authentication", "Admits a client only once Steam validates its auth ticket. Assign it as the ServerManager's Authenticator if FishNet does not find it here.");
-            DrawComponentRow(gameObject, SharingTypeName, "Share Steam IDs", "Tells every client the SteamID of every other client. Off sends nothing; the server still reads each client's SteamID from the transport's TryGetSteamId.");
         }
 
         private static void DrawComponentRow(GameObject gameObject, string typeName, string label, string tooltip)

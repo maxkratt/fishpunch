@@ -28,19 +28,4 @@ namespace FishNet.Transporting.FishPunch
         /// </summary>
         public string Response;
     }
-
-    /// <summary>
-    /// The server's word to a client that a connected client has a SteamID, or has left, sent by <see cref="SteamIdSharing"/>.
-    /// </summary>
-    public struct SteamIdBroadcast : IBroadcast
-    {
-        /// <summary>
-        /// The <c>NetworkConnection.ClientId</c> of the client this is about.
-        /// </summary>
-        public int ClientId;
-        /// <summary>
-        /// The client's SteamID64 as Steam authenticated its link, or <see cref="FishPunchTransport.UnsetSteamId"/> when the client has left.
-        /// </summary>
-        public ulong SteamId;
-    }
 }

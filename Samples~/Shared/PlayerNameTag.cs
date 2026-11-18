@@ -10,7 +10,7 @@ namespace FishPunch.Samples
     /// <see cref="IsSpeaking"/> is set.
     /// </summary>
     /// <remarks>
-    /// The owner's SteamID comes from <see cref="SteamIdSharing"/>, which the server fills from the link Steam authenticated, so a client
+    /// The owner's SteamID comes from <see cref="FishPunchTransport.SharedSteamIds"/>, which the server fills from the link Steam authenticated, so a client
     /// cannot claim another player's name. Each peer turns the SteamID into a name through its own Steam.
     /// </remarks>
     /// <remarks>
@@ -36,7 +36,7 @@ namespace FishPunch.Samples
         /// </summary>
         public bool IsSpeaking { get; set; }
 
-        private SteamIdSharing _sharing;
+        private SharedSteamIds _sharing;
         private RectTransform _tag;
         private Text _nameLabel;
         private Image _speakingImage;
@@ -71,7 +71,7 @@ namespace FishPunch.Samples
         public override void OnStartNetwork()
         {
             base.OnStartNetwork();
-            _sharing = NetworkManager.GetComponent<SteamIdSharing>();
+            _sharing = NetworkManager.TransportManager.GetTransport<FishPunchTransport>()?.SharedSteamIds;
         }
 
         private void OnDestroy()

@@ -14,8 +14,8 @@ namespace FishPunch.Samples.VoiceChat
     /// talk key that <see cref="VoiceChatPlayer"/> reads.
     /// </summary>
     /// <remarks>
-    /// The scene's NetworkManager carries the FishPunch transport, a <see cref="SteamTicketAuthenticator"/> and a
-    /// <see cref="SteamIdSharing"/>, and a PlayerSpawner that spawns a talking capsule for each player once it is authenticated.
+    /// The scene's NetworkManager carries the FishPunch transport with <see cref="FishPunchTransport.ShareSteamIds"/> on, a
+    /// <see cref="SteamTicketAuthenticator"/>, and a PlayerSpawner that spawns a talking capsule for each player once it is authenticated.
     /// </remarks>
     /// <remarks>The panel is a canvas in the scene; this script fills its texts, shows or hides its parts and listens to its buttons.</remarks>
     public class VoiceChatPanel : MonoBehaviour
@@ -69,7 +69,6 @@ namespace FishPunch.Samples.VoiceChat
 
         #region Private.
         private FishPunchTransport _transport;
-        private SteamIdSharing _sharing;
         private SteamAvatars _avatars;
         private bool _isReady;
         private bool _isConnecting;
@@ -93,7 +92,6 @@ namespace FishPunch.Samples.VoiceChat
             }
 
             _transport = _networkManager.TransportManager.GetTransport<FishPunchTransport>();
-            _sharing = _networkManager.GetComponent<SteamIdSharing>();
             _hostButton.onClick.AddListener(Host);
             _pasteButton.onClick.AddListener(() => _hostSteamIdField.text = GUIUtility.systemCopyBuffer.Trim());
             _joinButton.onClick.AddListener(Join);
@@ -153,19 +151,13 @@ namespace FishPunch.Samples.VoiceChat
         {
             _nextListRefreshTime = Time.unscaledTime + ListRefreshIntervalSeconds;
 
-            if (_sharing == null)
-            {
-                _playerList.SetCount(0);
-
-                return;
-            }
-
-            _playerList.SetHeader($"PLAYERS {_sharing.SteamIds.Count}");
-            _playerList.SetCount(_sharing.SteamIds.Count);
+            SharedSteamIds sharing = _transport.SharedSteamIds;
+            _playerList.SetHeader($"PLAYERS {sharing.SteamIds.Count}");
+            _playerList.SetCount(sharing.SteamIds.Count);
 
             int rowIndex = 0;
 
-            foreach (KeyValuePair<int, ulong> steamIdByClientId in _sharing.SteamIds)
+            foreach (KeyValuePair<int, ulong> steamIdByClientId in sharing.SteamIds)
             {
                 ulong steamId = steamIdByClientId.Value;
                 int clientId = steamIdByClientId.Key;

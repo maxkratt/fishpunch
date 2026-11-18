@@ -4,7 +4,7 @@ Host or join by SteamID and walk a capsule around.
 
 ## What it shows
 
-- A NetworkManager with the FishPunch transport (Steam ID addressing), `SteamTicketAuthenticator`, `SteamIdSharing`, and FishNet's `PlayerSpawner`.
+- A NetworkManager with the FishPunch transport (Steam ID addressing), Share Steam IDs With Clients on, `SteamTicketAuthenticator`, and FishNet's `PlayerSpawner`.
 - Hosting: the server starts and its own client joins in process.
 - Joining: a client sets `RemoteSteamId` to the host's SteamID64 and starts.
 - A player list with Steam names and avatars, and the host kicking a player.

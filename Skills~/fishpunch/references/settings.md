@@ -18,6 +18,7 @@ Each serialized field has a script property of the same name without the undersc
 | `_sendRateMaximumBytesPerSecond` | `4194304` (4 MiB/s) | The rate Steam never sends faster than |
 | `_sendBufferBytes` | `2097152` (2 MiB) | What Steam may hold queued per connection. FishPunch holds back reliable messages that would overflow it |
 | `_perConnectionReceive` | `false` | Servers receive each client through its own call. Recommended for IL2CPP servers |
+| `_shareSteamIds` | `false` | The server tells every client every other client's SteamID, read from `SharedSteamIds`. Off registers and sends nothing. Set it the same on every peer |
 
 Code-only members: `ConnectingClientFilter` (`bool (ulong steamId)`, null admits anyone while there is room), `FakeAddress` and `OnFakeAddressChanged`, `TryGetSteamId(clientId, out ulong)`, `TryGetConnectionId(steamId, out int)`, `TryGetLinkStatus(clientId, out SteamLinkStatus)`, `TryGetServerLinkStatus(out SteamLinkStatus)`, `SetNetworkConditions(latencyMilliseconds, packetLoss)` with `SimulatedLatencyMilliseconds` and `SimulatedPacketLoss`, `RefusedReliableSendCount`, `RefusedUnreliableSendCount`, the static `IsFacepunchInstalled` and `GetSteamStatus()`, and the constants `HeaderBytes` (1), `ReliableMtu` (16383), `UnreliableMtu` (1199), `UnsetSteamId` (0) and `UnsetSendSetting` (0).
 
@@ -29,9 +30,9 @@ Code-only members: `ConnectingClientFilter` (`bool (ulong steamId)`, null admits
 
 `SessionCount` is the number of open auth sessions. Broadcasts: `SteamAuthTicketBroadcast` (client to server) and `SteamAuthRevokedBroadcast` (server to a kicked client, with Steam's reason).
 
-## SteamIdSharing (`FishPunch.Steam`)
+## SharedSteamIds (`transport.SharedSteamIds`)
 
-No settings. `SteamIds` (client id to SteamID), `TryGetSteamId`, `TryGetClientId`, `TryGetConnection` and `SteamIdChanged` (`int clientId, ulong steamId`, `0` when the client left). It travels as `SteamIdBroadcast`.
+Filled while `ShareSteamIds` is on, empty while off. `SteamIds` (client id to SteamID), `TryGetSteamId`, `TryGetClientId`, `TryGetConnection` and `SteamIdChanged` (`int clientId, ulong steamId`, `0` when the client left). It travels as `SteamIdBroadcast`.
 
 ## Launch arguments
 

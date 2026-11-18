@@ -11,7 +11,7 @@ Pieces every other FishPunch sample uses. Import it beside any of them.
   - `SampleListRow` fills one row: an optional avatar, its labels, an optional badge such as YOU or HOST, and an optional button such as Join or Kick.
 - `SteamAvatars` fetches and caches small Steam avatars as textures, and reads players' Steam names.
 - `PlayerMover` walks a player's object with WASD or the arrow keys on the peer that owns it. It reads the Input System when that package is installed, otherwise the legacy Input Manager.
-- `PlayerNameTag` shows the owner's Steam name above a player's object, from the SteamID `SteamIdSharing` reports. The server fills that from the link Steam authenticated, so a client cannot claim another player's name. Every tag is a uGUI text on one overlay canvas the tags share, under the panels.
+- `PlayerNameTag` shows the owner's Steam name above a player's object, from the SteamID the transport's `SharedSteamIds` reports, so the transport needs Share Steam IDs With Clients on. The server fills that from the link Steam authenticated, so a client cannot claim another player's name. Every tag is a uGUI text on one overlay canvas the tags share, under the panels.
 - `Textures/SpeakingIcon.png` is the sprite `PlayerNameTag` shows over a talking player's name.
 - `Materials/` holds the ground and player materials, made for URP.
 

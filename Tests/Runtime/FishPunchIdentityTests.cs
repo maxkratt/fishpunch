@@ -12,7 +12,7 @@ using UnityEngine.TestTools;
 namespace FishNet.Transporting.FishPunch.Tests
 {
     /// <summary>
-    /// Play mode coverage of <see cref="SteamTicketAuthenticator"/> and <see cref="SteamIdSharing"/> through a real NetworkManager hosting
+    /// Play mode coverage of <see cref="SteamTicketAuthenticator"/> and <see cref="SharedSteamIds"/> through a real NetworkManager hosting
     /// on FishPunch.
     /// </summary>
     /// <remarks>
@@ -33,7 +33,7 @@ namespace FishNet.Transporting.FishPunch.Tests
         private GameObject _networkManagerObject;
         private NetworkManager _networkManager;
         private SteamTicketAuthenticator _authenticator;
-        private SteamIdSharing _sharing;
+        private SharedSteamIds _sharing;
         private readonly List<(int ClientId, ulong SteamId)> _steamIdChanges = new();
 
         [SetUp]
@@ -56,9 +56,10 @@ namespace FishNet.Transporting.FishPunch.Tests
             // Built inactive, so the NetworkManager wakes with its transport, authenticator and prefabs already in place.
             _networkManagerObject = new GameObject("FishPunchIdentityNetworkManager");
             _networkManagerObject.SetActive(false);
-            _networkManagerObject.AddComponent<FishPunchTransport>();
+            FishPunchTransport transport = _networkManagerObject.AddComponent<FishPunchTransport>();
+            transport.ShareSteamIds = true;
+            _sharing = transport.SharedSteamIds;
             _authenticator = _networkManagerObject.AddComponent<SteamTicketAuthenticator>();
-            _sharing = _networkManagerObject.AddComponent<SteamIdSharing>();
 #if UNITY_EDITOR
             // In the editor, adding a NetworkManager runs its OnValidate, which logs that it has no prefabs before any can be assigned.
             LogAssert.Expect(LogType.Error, new Regex("SpawnablePrefabs is null"));

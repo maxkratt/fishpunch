@@ -362,7 +362,6 @@ GameObject:
   - component: {fileID: 1009404752}
   - component: {fileID: 118505611}
   - component: {fileID: 1697451943}
-  - component: {fileID: 150415007}
   - component: {fileID: 1683470915}
   - component: {fileID: 1292035939}
   - component: {fileID: 1021497405}
@@ -412,6 +411,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8d3e0803722d4462b63febf9ba9ab355, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  _shareSteamIds: 1
 --- !u!114 &1697451943
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -424,19 +424,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: beef56e3106940148c872ef3ea766996, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
---- !u!114 &150415007
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1382032433}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 39079fc509654f71b7a1c58a0e4b1846, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  _networkManager: {fileID: 1009404752}
 --- !u!114 &1683470915
 MonoBehaviour:
   m_ObjectHideFlags: 0

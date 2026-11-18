@@ -115,6 +115,10 @@ namespace FishNet.Transporting.FishPunch
         [Tooltip("Servers only. Receive each client through its own call rather than one for the whole socket. Facepunch's socket-wide receive allocates per message under IL2CPP; per connection does not, at a small cost per client.")]
         [SerializeField]
         private bool _perConnectionReceive;
+
+        [Tooltip("Tells every client the SteamID of every other client once FishNet authenticates it, read from SharedSteamIds. Off registers and sends nothing; the server still reads each client's SteamID from TryGetSteamId. Set it the same on the server and every client.")]
+        [SerializeField]
+        private bool _shareSteamIds;
         #endregion
 
         #region Public.
@@ -207,6 +211,25 @@ namespace FishNet.Transporting.FishPunch
             get => _perConnectionReceive;
             set => _perConnectionReceive = value;
         }
+
+        /// <summary>
+        /// Whether the server tells every client the SteamID of every other client, read from <see cref="SharedSteamIds"/>. Off registers
+        /// and sends nothing. Set it the same on the server and every client, before starting; turning it off forgets every client.
+        /// </summary>
+        public bool ShareSteamIds
+        {
+            get => _shareSteamIds;
+            set
+            {
+                _shareSteamIds = value;
+                ApplySharing();
+            }
+        }
+
+        /// <summary>
+        /// The SteamID of every client, as this peer knows it, while <see cref="ShareSteamIds"/> is on. Empty while it is off.
+        /// </summary>
+        public SharedSteamIds SharedSteamIds { get; } = new();
 
         /// <summary>
         /// Decides whether the server accepts a client asking to connect.
@@ -341,13 +364,20 @@ namespace FishNet.Transporting.FishPunch
 
             _core?.Shutdown();
             _core = SteamCoreRegistry.CreateCore(this);
+            ApplySharing();
         }
 
         private void OnDestroy()
         {
+            SharedSteamIds.SetNetworkManager(null);
             _core?.Shutdown();
             _core = null;
         }
+
+        /// <summary>
+        /// Starts or stops <see cref="SharedSteamIds"/> to match <see cref="ShareSteamIds"/>, once a NetworkManager has initialized this transport.
+        /// </summary>
+        private void ApplySharing() => SharedSteamIds.SetNetworkManager(_shareSteamIds ? NetworkManager : null);
         #endregion
 
         #region Connection states.
