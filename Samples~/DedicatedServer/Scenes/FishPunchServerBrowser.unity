@@ -2885,7 +2885,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "FAKE ADDRESS"
+  m_Text: "SERVER ADDRESS"
 --- !u!1 &700000105
 GameObject:
   m_ObjectHideFlags: 0
@@ -3245,7 +3245,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 1
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: "Fake address, such as 169.254.1.2:27015"
+  m_Text: "IP or fake address, such as 203.0.113.7:27015"
 --- !u!1 &700000121
 GameObject:
   m_ObjectHideFlags: 0

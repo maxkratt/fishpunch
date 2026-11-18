@@ -12,9 +12,13 @@ namespace FishPunch.Samples.DedicatedServer
 {
     /// <summary>
     /// Lists this sample's dedicated servers from Steam's internet or LAN server list, with name, map, players and ping, and joins one
-    /// by the fake address it published. A fake address can also be pasted.
+    /// by the fake address it published, or by the IP and port Steam lists for a server without one. An address of either kind can also
+    /// be pasted.
     /// </summary>
-    /// <remarks>The scene's FishPunch transport is on Fake IP with ticket authentication, to match the server.</remarks>
+    /// <remarks>
+    /// The scene's FishPunch transport is on Fake IP with ticket authentication. A client on Fake IP or IP Address dials an address the
+    /// same way, so it joins a real IP server without changing its Addressing.
+    /// </remarks>
     /// <remarks>The panel is a canvas in the scene; this script fills its texts, shows or hides its parts and listens to its buttons.</remarks>
     public class ServerBrowserPanel : MonoBehaviour
     {
@@ -22,7 +26,7 @@ namespace FishPunch.Samples.DedicatedServer
         [SerializeField]
         private SteamBootstrap _steamBootstrap;
 
-        [Tooltip("The scene's NetworkManager, whose FishPunch transport is on Fake IP.")]
+        [Tooltip("The scene's NetworkManager, whose FishPunch transport is on Fake IP or IP Address.")]
         [SerializeField]
         private NetworkManager _networkManager;
 
@@ -188,7 +192,7 @@ namespace FishPunch.Samples.DedicatedServer
 
             foreach (ServerInfo serverInfo in serverList.Responsive)
             {
-                if (TryGetSampleAddress(serverInfo.Tags, out string address))
+                if (TryGetSampleAddress(serverInfo, out string address))
                     _serverListings.Add(new ServerListing(serverInfo.Name, serverInfo.Map, serverInfo.Players, serverInfo.MaxPlayers, serverInfo.Ping, address));
             }
 
@@ -213,7 +217,7 @@ namespace FishPunch.Samples.DedicatedServer
         {
             if (string.IsNullOrEmpty(serverAddress))
             {
-                _statusText = "That server published no address.";
+                _statusText = "There is no address to join.";
 
                 return;
             }
@@ -251,9 +255,14 @@ namespace FishPunch.Samples.DedicatedServer
             }
         }
 
-        private static bool TryGetSampleAddress(string[] gameTags, out string address)
+        /// <summary>
+        /// Finds whether a listed server is one of this sample's, and the address to dial it at: the fake address in its game tags, or the
+        /// IP and game port Steam lists for it when it published none.
+        /// </summary>
+        private static bool TryGetSampleAddress(ServerInfo serverInfo, out string address)
         {
             address = null;
+            string[] gameTags = serverInfo.Tags;
 
             if (gameTags is null || Array.IndexOf(gameTags, DedicatedServerListing.SampleTag) < 0)
                 return false;
@@ -263,6 +272,10 @@ namespace FishPunch.Samples.DedicatedServer
                 if (gameTag.StartsWith(DedicatedServerListing.FakeAddressTagPrefix, StringComparison.Ordinal))
                     address = gameTag.Substring(DedicatedServerListing.FakeAddressTagPrefix.Length);
             }
+
+            // A real IP server publishes no fake address; Steam's own entry holds where it listens.
+            if (address is null && serverInfo.Address is not null)
+                address = $"{serverInfo.Address}:{serverInfo.ConnectionPort}";
 
             return true;
         }

@@ -6,7 +6,7 @@ Documentation and agent skill.
 - `Skills~/fishpunch`, a skill for AI coding agents, with every setting in `references/settings.md`.
 
 Lobby Browser, Dedicated Server and Voice Chat samples.
-- Samples: Lobby Browser (public lobbies with a distance filter and estimated ping), Dedicated Server (a Steam game server on Fake IP listed in Steam's server browser, and a browser that joins it), and Voice Chat (push to talk over Steam voice).
+- Samples: Lobby Browser (public lobbies with a distance filter and estimated ping), Dedicated Server (a Steam game server on Fake IP or its real IP, listed in Steam's server browser with its address shown and copyable, and a browser that joins either kind), and Voice Chat (push to talk over Steam voice).
 - `PlayerNameTag.IsSpeaking` in the Shared sample shows that a player is talking.
 - Every sample panel is a uGUI canvas in its scene, in one Steam-styled theme: the Shared sample's nine-sliced sprites (panel, fields, green and blue buttons, tabs, lists), and `SampleCanvas`, `SampleTabs`, `SampleList` and `SampleListRow`, which the panels bind to. `PlayerNameTag` is uGUI too, with a speaking icon over a talking player's name.
 - The Lobby Browser centres the lobby line while hosting.

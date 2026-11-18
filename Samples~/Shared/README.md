@@ -3,7 +3,7 @@
 Pieces every other FishPunch sample uses. Import it beside any of them.
 
 - `SteamBootstrap` initializes the user's Steam with `SteamClient.Init`, or a Steam game server with `SteamServer.Init`, before any other sample component wakes. It starts relay network access, pumps callbacks on the main thread, and on quit stops FishNet before shutting Steam down. Steam outlives a scene load, so the next scene's bootstrap adopts it. FishPunch never initializes Steam itself.
-- `Sprites/` holds the nine-sliced sprites every sample panel is drawn with: the gradient panel with its shadow, the text field and its focus ring, the green and blue buttons, tabs, the list frame and row lines, and the small list button. Each button has its own hover and pressed sprite, swapped by the Selectable's Sprite Swap transition.
+- `Sprites/` holds the nine-sliced sprites every sample panel is drawn with: the gradient panel with its shadow, the text field and its focus ring, the green and blue buttons, tabs, the list frame and row lines, the small list button, and a copy icon. Each button has its own hover and pressed sprite, swapped by the Selectable's Sprite Swap transition.
 - `UI/` holds the scripts the panels bind to:
   - `SampleCanvas` sits on each panel's canvas and gives the scene's EventSystem the Input System's UI module when that package is installed, otherwise the legacy Standalone module. The scenes ship their EventSystem without one, since the legacy module throws in a project set to the Input System only.
   - `SampleTabs` turns a row of toggles in a toggle group into tabs, and recolours the picked tab's label.

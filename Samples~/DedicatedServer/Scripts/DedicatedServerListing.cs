@@ -1,3 +1,4 @@
+using System.Net;
 using FishNet.Managing;
 using FishNet.Transporting.FishPunch;
 using Steamworks;
@@ -7,12 +8,18 @@ using UnityEngine.UI;
 namespace FishPunch.Samples.DedicatedServer
 {
     /// <summary>
-    /// Starts a dedicated server on a Steam game server and lists it in Steam's server browser, with the fake address Steam granted in its
-    /// game tags, so a browsing client reads the address from the server's entry.
+    /// Starts a dedicated server on a Steam game server and lists it in Steam's server browser, reachable by a fake IP or by its real IP,
+    /// whichever the scene's FishPunch transport is set to.
     /// </summary>
     /// <remarks>
-    /// The scene's <see cref="SteamBootstrap"/> runs a game server, and its FishPunch transport is on Fake IP with ticket authentication.
+    /// On Fake IP, the server listens behind Valve's relay and its real address stays hidden. Steam grants the fake address once the
+    /// server starts, so it goes into the game tags, and a browsing client reads it from the server's entry.
     /// </remarks>
+    /// <remarks>
+    /// On IP Address, clients dial the server's UDP port directly, so the port must be open or forwarded, and the address is public. Steam's
+    /// server list already gives the server's IP and game port, so the transport's port must match the bootstrap's game port.
+    /// </remarks>
+    /// <remarks>The scene's <see cref="SteamBootstrap"/> runs a game server, and its FishPunch transport uses ticket authentication.</remarks>
     public class DedicatedServerListing : MonoBehaviour
     {
         /// <summary>
@@ -20,15 +27,16 @@ namespace FishPunch.Samples.DedicatedServer
         /// </summary>
         public const string SampleTag = "fishpunch_dedicated_server";
         /// <summary>
-        /// The game tag prefix the server's fake address follows.
+        /// The game tag prefix a Fake IP server's address follows. A listing without one is reached at the IP and port Steam lists.
         /// </summary>
         public const string FakeAddressTagPrefix = "fake=";
 
+        #region Serialized.
         [Tooltip("Starts the Steam game server for the scene, with its game server option on.")]
         [SerializeField]
         private SteamBootstrap _steamBootstrap;
 
-        [Tooltip("The scene's NetworkManager, whose FishPunch transport is on Fake IP.")]
+        [Tooltip("The scene's NetworkManager, whose FishPunch transport is on Fake IP or IP Address.")]
         [SerializeField]
         private NetworkManager _networkManager;
 
@@ -49,19 +57,26 @@ namespace FishPunch.Samples.DedicatedServer
         [SerializeField]
         private Text _statusLabel;
 
-        [Tooltip("The server's details: its SteamID, fake address and player count, one row each.")]
+        [Tooltip("The server's details: its SteamID, address and player count, one row each. The address row's button copies the address.")]
         [SerializeField]
         private SampleList _detailList;
+        #endregion
 
+        #region Private.
         private FishPunchTransport _transport;
+        private bool _isFakeIp;
         private ulong _shownSteamId = ulong.MaxValue;
-        private string _shownFakeAddress;
+        /// <summary>
+        /// Null until the first Update fills the address row, so an empty address still shows its waiting text.
+        /// </summary>
+        private string _shownAddress;
+        private string _publicAddress = string.Empty;
         private int _shownPlayerCount = -1;
-        private bool _hasShownFakeAddress;
 
         private const int SteamIdRow = 0;
-        private const int FakeAddressRow = 1;
+        private const int AddressRow = 1;
         private const int PlayersRow = 2;
+        #endregion
 
         private void Awake()
         {
@@ -78,19 +93,35 @@ namespace FishPunch.Samples.DedicatedServer
             // The bootstrap wakes first, so the game server is up here or never will be.
             if (!_steamBootstrap.IsSteamInitialized || _transport == null)
             {
-                _statusLabel.text = "The Steam game server did not start, or the NetworkManager has no FishPunch transport.";
-                _detailList.SetCount(0);
-                enabled = false;
+                ShowFailure("The Steam game server did not start, or the NetworkManager has no FishPunch transport.");
 
                 return;
             }
 
-            _statusLabel.text = $"{_serverName} on {_mapName}";
+            // A game server has no SteamID of its own until it logs on, and anonymous logons get a new one each run, so it cannot be dialled by one.
+            if (_transport.Addressing == FishPunchAddressing.SteamId)
+            {
+                ShowFailure("Set the FishPunch transport's Addressing to Fake IP or IP Address. A dedicated server cannot be reached by Steam ID.");
+                Debug.LogError($"[{nameof(DedicatedServerListing)}] needs the FishPunch transport on Fake IP or IP Address.");
+
+                return;
+            }
+
+            _isFakeIp = _transport.Addressing == FishPunchAddressing.FakeIp;
+
+            if (!_isFakeIp && _transport.GetPort() != _steamBootstrap.GameServerPort)
+                Debug.LogWarning($"[{nameof(DedicatedServerListing)}] listens on port [{_transport.GetPort()}] but tells Steam its game port is [{_steamBootstrap.GameServerPort}], so browsers dial the wrong port. Set them the same.");
+
+            _statusLabel.text = $"{_serverName} on {_mapName}, by {(_isFakeIp ? "fake IP" : "IP address")}";
             _detailList.SetHeader("SERVER");
             _detailList.SetCount(3);
             _detailList.GetRow(SteamIdRow).SetLabel(0, "Game server SteamID");
-            _detailList.GetRow(FakeAddressRow).SetLabel(0, "Fake address");
+            _detailList.GetRow(AddressRow).SetLabel(0, _isFakeIp ? "Fake address" : "Public address");
             _detailList.GetRow(PlayersRow).SetLabel(0, "Players");
+
+            // The rows share one template, whose copy button only the address row uses.
+            _detailList.GetRow(SteamIdRow).SetButton(null, null);
+            _detailList.GetRow(PlayersRow).SetButton(null, null);
 
             SteamServer.ServerName = _serverName;
             SteamServer.MapName = _mapName;
@@ -118,18 +149,21 @@ namespace FishPunch.Samples.DedicatedServer
         /// </summary>
         private void Update()
         {
-            // The game server's SteamID arrives when it logs on, after the scene starts.
+            // The game server's SteamID, and the public IP Steam sees it at, arrive when it logs on, after the scene starts.
             if (_steamBootstrap.OwnSteamId != _shownSteamId)
             {
                 _shownSteamId = _steamBootstrap.OwnSteamId;
                 _detailList.GetRow(SteamIdRow).SetLabel(1, _shownSteamId == 0 ? "Logging on" : _shownSteamId.ToString());
             }
 
-            if (!_hasShownFakeAddress || _transport.FakeAddress != _shownFakeAddress)
+            string address = _isFakeIp ? _transport.FakeAddress : GetPublicAddress();
+
+            if (address != _shownAddress)
             {
-                _hasShownFakeAddress = true;
-                _shownFakeAddress = _transport.FakeAddress;
-                _detailList.GetRow(FakeAddressRow).SetLabel(1, string.IsNullOrEmpty(_shownFakeAddress) ? "Waiting for Steam" : _shownFakeAddress);
+                _shownAddress = address;
+                SampleListRow row = _detailList.GetRow(AddressRow);
+                row.SetLabel(1, _shownAddress.Length == 0 ? "Waiting for Steam" : _shownAddress);
+                row.SetButton(null, _shownAddress.Length == 0 ? null : CopyAddress);
             }
 
             int playerCount = _networkManager.ServerManager.Clients.Count;
@@ -139,6 +173,36 @@ namespace FishPunch.Samples.DedicatedServer
                 _shownPlayerCount = playerCount;
                 _detailList.GetRow(PlayersRow).SetLabel(1, $"{playerCount} / {_maximumPlayers}");
             }
+        }
+
+        private void CopyAddress()
+        {
+            GUIUtility.systemCopyBuffer = _shownAddress;
+            Debug.Log($"[{nameof(DedicatedServerListing)}] copied [{_shownAddress}].");
+        }
+
+        /// <summary>
+        /// The IP Steam sees this server at, with the port it listens on, or empty before the game server has logged on.
+        /// </summary>
+        /// <remarks>Read until Steam knows it, then kept. Behind a router, players reach that IP only once the port is forwarded to this machine.</remarks>
+        private string GetPublicAddress()
+        {
+            if (_publicAddress.Length > 0 || _shownSteamId is 0 or ulong.MaxValue || !SteamServer.IsValid)
+                return _publicAddress;
+
+            IPAddress publicIp = SteamServer.PublicIp;
+
+            if (publicIp is not null && !publicIp.Equals(IPAddress.Any))
+                _publicAddress = $"{publicIp}:{_transport.GetPort()}";
+
+            return _publicAddress;
+        }
+
+        private void ShowFailure(string text)
+        {
+            _statusLabel.text = text;
+            _detailList.SetCount(0);
+            enabled = false;
         }
 
         /// <summary>

@@ -38,6 +38,11 @@ namespace FishPunch.Samples
         /// Whether this bootstrap runs a Steam game server rather than the user's Steam.
         /// </summary>
         public bool IsGameServer => _isGameServer;
+
+        /// <summary>
+        /// The game port the game server reports to Steam, which Steam's server list gives browsing clients beside the server's IP.
+        /// </summary>
+        public ushort GameServerPort => _gameServerPort;
         #endregion
 
         #region Serialized.
