@@ -30,7 +30,7 @@
     },
     {
       "displayName": "Shared",
-      "description": "Steam bootstrap, the uGUI pieces and sprites every sample panel is built from, avatars, a player mover and name tags. Every other sample except Identity Check needs it.",
+      "description": "Steam bootstrap, the uGUI pieces and sprites every sample panel is built from, avatars, a player mover and name tags. Every other sample needs it.",
       "path": "Samples~/Shared"
     },
     {
@@ -57,11 +57,6 @@
       "displayName": "Voice Chat",
       "description": "Push to talk over Steam voice, sent as unreliable RPCs that the server relays to the other players.",
       "path": "Samples~/VoiceChat"
-    },
-    {
-      "displayName": "Identity Check",
-      "description": "A one-script test bench for Steam ticket authentication and Steam ID sharing: host, join by SteamID, rejoin, kick and refuse, with what each peer knows on screen. Run a build on two Steam accounts.",
-      "path": "Samples~/IdentityCheck"
     }
   ]
 }

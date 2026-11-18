@@ -19,7 +19,6 @@ Ticket authentication and Steam ID sharing.
 - `SteamTicketAuthenticator`, a FishNet `Authenticator` that approves a client once Steam validates its auth session ticket against the SteamID of its link. The host's own client is approved at once. Tickets are bound to the server's identity and sent only once Steam has them ready, sessions end on leave and server stop, a client with no ticket in time is refused, and a verdict withdrawn mid-session kicks the client with `SteamAuthRevokedBroadcast`.
 - `SteamIdSharing` shares every client's SteamID with every peer, with `TryGetSteamId`, `TryGetClientId`, `TryGetConnection` and `SteamIdChanged`, which is raised for every removal, including those when a server or client stops.
 - `FishPunchTransport.TryGetConnectionId(steamId, out clientId)` finds a client by SteamID on the server.
-- The Identity Check sample, a test bench for a build run on two Steam accounts.
 - Play mode tests through a real NetworkManager for the host's own client: approval, sharing, leaving and rejoining, and stopping the server.
 
 Filtering, send tuning, link status and per-connection receive.

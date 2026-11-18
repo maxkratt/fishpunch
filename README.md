@@ -146,10 +146,6 @@ sharing.SteamIdChanged += (clientId, steamId) => { /* steamId is 0 when the clie
 
 `TryGetClientId(steamId, out int clientId)` and `TryGetConnection(steamId, out NetworkConnection)` look the other way. Only the server's records count: a client learns them from the server, and the host's own client shares the server's.
 
-### Checking on two accounts
-
-The **Identity Check** sample is a one-script test bench. Put it beside a NetworkManager with FishPunch, the authenticator and sharing, build, and run one copy on each Steam account: one hosts, the other joins by the host's SteamID. It shows what each peer knows and logs every authentication result.
-
 ## Samples
 
 Import them from the Package Manager: select FishPunch, open **Samples**, and press **Import**. Each has a README with a two-account test.
@@ -162,7 +158,6 @@ Import them from the Package Manager: select FishPunch, open **Samples**, and pr
 | **Lobby Browser** | Host public lobbies and browse them by distance, with an estimated ping for each lobby. |
 | **Dedicated Server** | A headless Steam game server reached by fake IP and listed in Steam's server browser, and a scene that lists and joins it. |
 | **Voice Chat** | Push to talk over Steam voice, relayed by the server as unreliable RPCs. |
-| **Identity Check** | A one-script test bench for ticket authentication and Steam ID sharing. |
 
 The sample scenes' materials are made for URP.
 
@@ -178,7 +173,7 @@ The edit mode tests (`FishPunch.Tests.Editor`) run in the Test Runner when the p
 "testables": ["com.maxkratt.fishpunch"]
 ```
 
-The play mode tests (`FishPunch.Tests.Runtime`) also need `FISHPUNCH_FACEPUNCH` and the Steam client running. They start Steam as Spacewar (480) if nothing else has, never shut it down, and drive bare transports rather than NetworkManagers, since FishNet keeps one NetworkManager per process. Every peer runs on your one account, so remote clients join by IP address on the loopback. They are skipped when Steam is not running. `FishPunchIdentityTests` runs one real NetworkManager as a host, so it covers the authenticator and sharing for the host's own client only; a remote client's ticket needs a second account and the Identity Check sample.
+The play mode tests (`FishPunch.Tests.Runtime`) also need `FISHPUNCH_FACEPUNCH` and the Steam client running. They start Steam as Spacewar (480) if nothing else has, never shut it down, and drive bare transports rather than NetworkManagers, since FishNet keeps one NetworkManager per process. Every peer runs on your one account, so remote clients join by IP address on the loopback. They are skipped when Steam is not running. `FishPunchIdentityTests` runs one real NetworkManager as a host, so it covers the authenticator and sharing for the host's own client only; a remote client's ticket needs a second account, such as a Quick Start build run on two accounts.
 
 ## Licence
 
