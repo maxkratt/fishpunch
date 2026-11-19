@@ -72,6 +72,6 @@ Set `SteamServer.ServerName`, `MapName`, `MaxPlayers`, `GameTags` and `Advertise
 
 ## Samples
 
-Shared (`SteamBootstrap`, the uGUI panel pieces, avatars, a player mover and name tags; every other sample needs it), Quick Start, Lobbies, Lobby Browser, Dedicated Server, and Voice Chat (Steam voice as unreliable RPCs that the server relays). Each has a README with a two-account test.
+Shared (`SteamBootstrap`, the uGUI panel pieces, avatars, a player mover and name tags; every other sample needs it), Quick Start, Lobbies, Lobby Browser, Dedicated Server, Voice Chat (Steam voice as unreliable RPCs that the server relays), Ban List (kick, ban and a blacklist file through `ConnectingClientFilter`), and Quick Match (lobby matchmaking at widening distances that starts the match in a second scene). Each has a README with a two-account test.
 
 Every field and default: [references/settings.md](references/settings.md).

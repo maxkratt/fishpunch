@@ -2,7 +2,7 @@
 
 A Steam Networking Sockets transport for [FishNet](https://github.com/FirstGearGames/FishNet), built on [Facepunch.Steamworks](https://github.com/Facepunch/Facepunch.Steamworks). Players host and join each other by SteamID through Valve's relay, dedicated servers run as Steam game servers behind a Fake IP, and two processes can also dial each other by IPv4 or IPv6 address.
 
-> **Status: samples and docs.** Every addressing mode works, with ticket authentication, optional Steam ID sharing, an admission filter, send tuning, link status, and simulated lag and loss. The inspector and seven samples are in.
+> **Status: samples and docs.** Every addressing mode works, with ticket authentication, optional Steam ID sharing, an admission filter, send tuning, link status, and simulated lag and loss. The inspector and nine samples are in.
 
 ## Requirements
 
@@ -160,6 +160,8 @@ Import them from the Package Manager: select FishPunch, open **Samples**, and pr
 | **Lobby Browser** | Host public lobbies and browse them by distance, with an estimated ping for each lobby. |
 | **Dedicated Server** | A headless Steam game server reached by fake IP and listed in Steam's server browser, and a scene that lists and joins it. |
 | **Voice Chat** | Push to talk over Steam voice, relayed by the server as unreliable RPCs. |
+| **Ban List** | Kick, ban or blacklist a player by SteamID, refused through `ConnectingClientFilter` before FishNet hears of them, and tell a kicked player why. |
+| **Quick Match** | One Find Match button that searches open lobbies at widening distances, or creates one and waits, then starts the match in a game scene. |
 
 The sample scenes' materials are made for URP.
 

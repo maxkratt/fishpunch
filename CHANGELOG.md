@@ -1,6 +1,11 @@
 # Changelog
 
 ## FishPunch 0.1.0
+More samples.
+- Ban List: the host kicks, bans until restart, or blacklists a player to a file it can edit, refused through `ConnectingClientFilter`, and a kicked player is told why.
+- Quick Match: one Find Match button that searches open lobbies at widening distances or creates an invisible lobby and waits, merges two lone waiting players, then loads a game scene where the chosen host serves and only lobby members get in.
+- `SampleListRow` in the Shared sample can hold more than one button, such as Kick, Ban and Blacklist.
+
 Documentation and agent skill.
 - The README covers which Steam to initialize for each shape, what Facepunch.Steamworks 2.5.2 does not expose and what FishPunch does instead, and shutting Steam down.
 - `Skills~/fishpunch`, a skill for AI coding agents, with every setting in `references/settings.md`.

@@ -1,0 +1,28 @@
+{
+    "name": "FishPunch.Samples.BanList",
+    "rootNamespace": "FishPunch.Samples.BanList",
+    "references": [
+        "FishNet.Runtime",
+        "FishPunch.Runtime",
+        "FishPunch.Steam",
+        "FishPunch.Samples",
+        "UnityEngine.UI"
+    ],
+    "includePlatforms": [
+        "Editor",
+        "LinuxStandalone64",
+        "macOSStandalone",
+        "WindowsStandalone32",
+        "WindowsStandalone64"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "FISHPUNCH_FACEPUNCH"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

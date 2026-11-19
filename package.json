@@ -57,6 +57,16 @@
       "displayName": "Voice Chat",
       "description": "Push to talk over Steam voice, sent as unreliable RPCs that the server relays to the other players.",
       "path": "Samples~/VoiceChat"
+    },
+    {
+      "displayName": "Ban List",
+      "description": "Kick, ban until restart, or blacklist a player by SteamID to a file the host can edit, refused through the transport's ConnectingClientFilter, and tell the kicked player why.",
+      "path": "Samples~/BanList"
+    },
+    {
+      "displayName": "Quick Match",
+      "description": "One Find Match button: search open lobbies at widening distances or create one and wait, then start the match in a game scene once the lobby is full.",
+      "path": "Samples~/QuickMatch"
     }
   ]
 }

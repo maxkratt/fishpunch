@@ -1,0 +1,20 @@
+{
+    "name": "FishPunch.Samples.QuickMatch.Editor",
+    "rootNamespace": "FishPunch.Samples.QuickMatch.Editor",
+    "references": [
+        "FishPunch.Samples.QuickMatch"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "FISHPUNCH_FACEPUNCH"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

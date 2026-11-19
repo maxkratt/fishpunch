@@ -8,7 +8,7 @@ Pieces every other FishPunch sample uses. Import it beside any of them.
   - `SampleCanvas` sits on each panel's canvas and gives the scene's EventSystem the Input System's UI module when that package is installed, otherwise the legacy Standalone module. The scenes ship their EventSystem without one, since the legacy module throws in a project set to the Input System only.
   - `SampleTabs` turns a row of toggles in a toggle group into tabs, and recolours the picked tab's label.
   - `SampleList` is the framed list with a header line: it copies a hidden template row for each entry and grows up to a set number of rows, then scrolls.
-  - `SampleListRow` fills one row: an optional avatar, its labels, an optional badge such as YOU or HOST, and an optional button such as Join or Kick.
+  - `SampleListRow` fills one row: an optional avatar, its labels, an optional badge such as YOU or HOST, and optional buttons such as Join, or Kick, Ban and Blacklist side by side.
 - `SteamAvatars` fetches and caches small Steam avatars as textures, and reads players' Steam names.
 - `PlayerMover` walks a player's object with WASD or the arrow keys on the peer that owns it. It reads the Input System when that package is installed, otherwise the legacy Input Manager.
 - `PlayerNameTag` shows the owner's Steam name above a player's object, from the SteamID the transport's `SharedSteamIds` reports, so the transport needs Share Steam IDs With Clients on. The server fills that from the link Steam authenticated, so a client cannot claim another player's name. Every tag is a uGUI text on one overlay canvas the tags share, under the panels.
