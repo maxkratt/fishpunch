@@ -32,6 +32,10 @@ namespace FishNet.Transporting.FishPunch
         private readonly Dictionary<int, SteamConnection> _steamConnectionsById = new();
         private readonly Dictionary<int, ulong> _steamIdsById = new();
         private readonly List<SteamConnection> _departedSteamConnections = new();
+        /// <summary>
+        /// Clients accepted but not yet connected, which already hold a place against the maximum.
+        /// </summary>
+        private readonly HashSet<SteamConnection> _joiningSteamConnections = new();
         private readonly List<SteamConnection> _refusedSteamConnections = new();
         private readonly ConcurrentQueue<SteamStatusChange> _statusChanges = new();
         private readonly SteamSendQueue _sendQueue = new();
@@ -285,6 +289,7 @@ namespace FishNet.Transporting.FishPunch
             _steamConnectionsById.Clear();
             _steamIdsById.Clear();
             _departedSteamConnections.Clear();
+            _joiningSteamConnections.Clear();
             _refusedSteamConnections.Clear();
             _serverLinks.Clear();
             _sendQueue.Clear();
@@ -400,8 +405,8 @@ namespace FishNet.Transporting.FishPunch
         /// </summary>
         private void AcceptOrRefuse(SteamConnection steamConnection, ulong steamId)
         {
-            // The host's own client takes one place.
-            int connectedCount = _steamConnectionsById.Count + (_loopbackId != UnsetId ? 1 : 0);
+            // The host's own client takes one place, and so does each client accepted but still connecting.
+            int connectedCount = _steamConnectionsById.Count + _joiningSteamConnections.Count + (_loopbackId != UnsetId ? 1 : 0);
 
             if (connectedCount >= _transport.GetMaximumClients())
             {
@@ -420,7 +425,10 @@ namespace FishNet.Transporting.FishPunch
             Result result = steamConnection.Accept();
 
             if (result == Result.OK)
+            {
+                _joiningSteamConnections.Add(steamConnection);
                 SteamSettings.ConfigureLanes(_transport, steamConnection);
+            }
             else
                 NetworkManager.LogError($"Steam could not accept a client: [{result}].");
         }
@@ -534,12 +542,16 @@ namespace FishNet.Transporting.FishPunch
                     AcceptOrRefuse(steamConnection, statusChange.SteamId);
                     break;
                 case ConnectionState.Connected:
+                    _joiningSteamConnections.Remove(steamConnection);
+
                     if (!TryAdmitClient(steamConnection, statusChange.SteamId))
                         steamConnection.Close(false, SteamMessages.ApplicationCloseReason, "Refused by the server.");
 
                     break;
                 case ConnectionState.ClosedByPeer:
                 case ConnectionState.ProblemDetectedLocally:
+                    _joiningSteamConnections.Remove(steamConnection);
+
                     if (!_idsBySteamConnection.ContainsKey(steamConnection))
                     {
                         steamConnection.Close(false, SteamMessages.ApplicationCloseReason, null);

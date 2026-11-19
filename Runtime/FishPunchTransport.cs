@@ -26,7 +26,7 @@ namespace FishNet.Transporting.FishPunch
         /// </summary>
         /// <remarks>
         /// Steam takes messages up to 512 KiB, but FishNet gives every connection a send bundle of this size (two, with its send-last bundle),
-        /// so a large value costs memory per client: 1 MiB, as FishyFacepunch uses, is 2 MiB per client. Steam fragments reliable messages
+        /// so a large value costs memory per client: an MTU of 1 MiB would cost 2 MiB per client. Steam fragments reliable messages
         /// itself, so 16 KiB costs FishNet's split header only once per 16 KiB of a large message.
         /// </remarks>
         public const int ReliableMtu = 16 * 1024 - HeaderBytes;

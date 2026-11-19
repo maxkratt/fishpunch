@@ -37,7 +37,7 @@ namespace FishNet.Transporting.FishPunch.Tests
     /// </para>
     /// <para>
     /// Steam is initialized when nothing else has, with its callbacks pumped by every wait. It is never shut down, because
-    /// that <c>SteamAPI_Shutdown</c> a frame after a case closed its sockets can deadlock inside steamclient64. The editor's exit releases it.
+    /// <c>SteamAPI_Shutdown</c> a frame after a case closed its sockets can deadlock inside steamclient64. The editor's exit releases it.
     /// </para>
     /// </remarks>
     public class FishPunchPlayTests

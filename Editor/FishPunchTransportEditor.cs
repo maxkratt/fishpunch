@@ -16,7 +16,7 @@ namespace FishNet.Transporting.FishPunch.Editing
         #region Constants.
         private const double RefreshSeconds = 0.5;
         private const double CopiedFeedbackSeconds = 1.0;
-        private const string FacepunchVersionText = "Facepunch.Steamworks 2.5.2";
+        private const string FacepunchName = "Facepunch.Steamworks";
         private const string SectionExpandedSessionKeyPrefix = "FishPunch.TransportSection.";
         private const string AuthenticatorTypeName = "FishNet.Transporting.FishPunch.SteamTicketAuthenticator, FishPunch.Steam";
         private const int SteamDefaultSendRateMinimumBytes = 128 * 1024;
@@ -193,7 +193,9 @@ namespace FishNet.Transporting.FishPunch.Editing
             Rect dotRect = new(boxRect.x + StatusPadding, boxRect.y + (boxRect.height - StatusDotSize) / 2f, StatusDotSize, StatusDotSize);
             GUI.DrawTexture(dotRect, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, _statusColor, 0f, StatusDotSize / 2f);
 
-            GUIContent versionContent = new(FacepunchDetector.Current.IsInstalled ? FacepunchVersionText : "No Facepunch.Steamworks");
+            FacepunchInstall install = FacepunchDetector.Current;
+            string versionText = !install.IsInstalled ? $"No {FacepunchName}" : install.Version is null ? FacepunchName : $"{FacepunchName} {install.Version}";
+            GUIContent versionContent = new(versionText);
             Vector2 versionSize = EditorStyles.miniLabel.CalcSize(versionContent);
             float pillWidth = versionSize.x + StatusPadding * 2f;
             Rect pillRect = new(boxRect.xMax - pillWidth - StatusPadding / 2f, boxRect.y + (boxRect.height - StatusPillHeight) / 2f, pillWidth, StatusPillHeight);

@@ -1,7 +1,7 @@
 {
   "name": "com.maxkratt.fishpunch",
   "displayName": "FishPunch",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "unity": "2022.3",
   "description": "A Steam Networking Sockets transport for FishNet, built on Facepunch.Steamworks. Host and join by SteamID through Valve's relay, run dedicated servers behind a Fake IP, or connect by IPv4 or IPv6 address. Requires FishNet 4.7 or later. Facepunch.Steamworks 2.5.2 is included as a sample and can be imported from the transport's inspector.",
   "license": "MIT",

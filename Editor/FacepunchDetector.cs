@@ -81,12 +81,23 @@ namespace FishNet.Transporting.FishPunch.Editing
             }
 
             if (facepunchAssembly is null)
-                return new FacepunchInstall(false, null, false, hasSteamworksNet);
+                return new FacepunchInstall(false, null, null, false, hasSteamworksNet);
 
             Type socketsType = facepunchAssembly.GetType(RequiredMethodTypeName, throwOnError: false);
             bool isOutdated = socketsType is null || socketsType.GetMethods(BindingFlags.Public | BindingFlags.Static).All(method => method.Name != RequiredMethodName);
 
-            return new FacepunchInstall(true, ToProjectPath(facepunchAssembly.Location), isOutdated, hasSteamworksNet);
+            return new FacepunchInstall(true, ToProjectPath(facepunchAssembly.Location), ReadVersion(facepunchAssembly), isOutdated, hasSteamworksNet);
+        }
+
+        /// <summary>
+        /// Reads a Facepunch assembly's release, such as 2.5.2, from its file version: Facepunch leaves the assembly version at 1.0.0.0.
+        /// </summary>
+        /// <returns>The release, or null when the assembly does not carry one.</returns>
+        private static string ReadVersion(Assembly assembly)
+        {
+            string fileVersion = assembly.GetCustomAttribute<AssemblyFileVersionAttribute>()?.Version;
+
+            return string.IsNullOrWhiteSpace(fileVersion) ? null : fileVersion.Trim();
         }
 
         /// <summary>
@@ -175,6 +186,10 @@ namespace FishNet.Transporting.FishPunch.Editing
         /// </summary>
         public readonly string Location;
         /// <summary>
+        /// Its release, such as 2.5.2, or null when it is not installed or carries none.
+        /// </summary>
+        public readonly string Version;
+        /// <summary>
         /// True when it predates the release FishPunch is built on (2.5.2).
         /// </summary>
         public readonly bool IsOutdated;
@@ -183,10 +198,11 @@ namespace FishNet.Transporting.FishPunch.Editing
         /// </summary>
         public readonly bool HasSteamworksNet;
 
-        public FacepunchInstall(bool isInstalled, string location, bool isOutdated, bool hasSteamworksNet)
+        public FacepunchInstall(bool isInstalled, string location, string version, bool isOutdated, bool hasSteamworksNet)
         {
             IsInstalled = isInstalled;
             Location = location;
+            Version = version;
             IsOutdated = isOutdated;
             HasSteamworksNet = hasSteamworksNet;
         }
