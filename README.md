@@ -2,8 +2,6 @@
 
 A Steam Networking Sockets transport for [FishNet](https://github.com/FirstGearGames/FishNet), built on [Facepunch.Steamworks](https://github.com/Facepunch/Facepunch.Steamworks). Players host and join each other by SteamID through Valve's relay, dedicated servers run as Steam game servers behind a Fake IP, and two processes can also dial each other by IPv4 or IPv6 address.
 
-> **Status: samples and docs.** Every addressing mode works, with ticket authentication, optional Steam ID sharing, an admission filter, send tuning, link status, and simulated lag and loss. The inspector and nine samples are in.
-
 ## Requirements
 
 - Unity 2022.3 or later, building for Windows, Linux or macOS.
@@ -118,11 +116,11 @@ Zero leaves Steam's own value. Steam keeps these for the whole process, so they 
 
 ## Identity
 
-FishPunch's links already carry the SteamID Steam authenticated. Two optional components, both in `FishPunch.Steam`, build on it. Add them beside the `NetworkManager` on every peer.
+FishPunch's links already carry the SteamID Steam authenticated. Two optional features build on it: the `SteamTicketAuthenticator` component, and the transport's **Share Steam IDs With Clients** checkbox. Set either the same on every peer.
 
 ### Steam ticket authentication
 
-`SteamTicketAuthenticator` is a FishNet `Authenticator` that admits a client only once Steam confirms its auth session ticket belongs to the SteamID its link was authenticated as, and that the account owns the game. The ServerManager picks it up from the same GameObject, or assign it as the ServerManager's Authenticator.
+`SteamTicketAuthenticator`, in `FishPunch.Steam`, is a FishNet `Authenticator` that admits a client only once Steam confirms its auth session ticket belongs to the SteamID its link was authenticated as, and that the account owns the game. Add it beside the `NetworkManager` on every peer, or with the **Add** button under Identity on the transport's inspector. The ServerManager picks it up from the same GameObject, or assign it as the ServerManager's Authenticator.
 
 - The client asks Steam for a ticket once its link is up, bound to the server's identity so it cannot be replayed elsewhere, and sends it only once Steam has it ready.
 - The server begins an auth session bound to the link's SteamID and approves the client when Steam answers OK. A client that sends no ticket, or that Steam does not answer for, within **Authentication Timeout Seconds** (15 s) is refused.

@@ -16,10 +16,14 @@ namespace FishPunch.Samples.Lobbies
     /// player who enters the lobby connects to that SteamID. The lobby only finds the host; the session runs over FishPunch.
     /// </summary>
     /// <remarks>
+    /// <para>
     /// A player joins by an invite or "Join game" in Steam, by a friend's lobby, by a lobby ID, or by launching with
     /// <c>+connect_lobby &lt;lobby id&gt;</c>, which is how Steam starts a game that was not running when its player accepted an invite.
+    /// </para>
+    /// <para>
+    /// The panel is a canvas in the scene; this script fills its texts, shows or hides its parts and listens to its buttons.
+    /// </para>
     /// </remarks>
-    /// <remarks>The panel is a canvas in the scene; this script fills its texts, shows or hides its parts and listens to its buttons.</remarks>
     public class LobbiesPanel : MonoBehaviour
     {
         #region Serialized.

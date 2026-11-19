@@ -16,11 +16,15 @@ namespace FishPunch.Samples.BanList
     /// reads why.
     /// </summary>
     /// <remarks>
+    /// <para>
     /// A ban lasts until the server stops. A blacklist entry is a SteamID on its own line of a text file, so an admin can edit it by hand,
     /// and the file is read again whenever hosting starts. Both are checked by <see cref="FishPunchTransport.ConnectingClientFilter"/>,
     /// which refuses a client before FishNet hears of it, so a refused player costs no FishNet connection and no ticket check.
+    /// </para>
+    /// <para>
+    /// The panel is a canvas in the scene; this script fills its texts, shows or hides its parts and listens to its buttons.
+    /// </para>
     /// </remarks>
-    /// <remarks>The panel is a canvas in the scene; this script fills its texts, shows or hides its parts and listens to its buttons.</remarks>
     public class BanListPanel : MonoBehaviour
     {
         #region Serialized.

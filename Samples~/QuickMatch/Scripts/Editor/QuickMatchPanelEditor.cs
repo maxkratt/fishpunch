@@ -47,6 +47,9 @@ namespace FishPunch.Samples.QuickMatch.Editor
                 if (!IsSceneInBuild(scenePath))
                     _missingScenePaths.Add(scenePath);
             }
+
+            // The menu goes in first, so a build with no other scenes starts on it.
+            _missingScenePaths.Sort((a, b) => IsMenuScene(b).CompareTo(IsMenuScene(a)));
         }
 
         private void AddMissingScenes()
@@ -62,6 +65,8 @@ namespace FishPunch.Samples.QuickMatch.Editor
             EditorBuildSettings.scenes = buildScenes.ToArray();
             FindMissingScenes();
         }
+
+        private static bool IsMenuScene(string scenePath) => Path.GetFileNameWithoutExtension(scenePath) == QuickMatchSession.MenuSceneName;
 
         private static bool IsSceneInBuild(string scenePath)
         {

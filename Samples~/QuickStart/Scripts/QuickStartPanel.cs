@@ -13,10 +13,14 @@ namespace FishPunch.Samples.QuickStart
     /// Hosts, or joins a host by SteamID, and lists the players with their Steam names and avatars. The host can kick a player.
     /// </summary>
     /// <remarks>
+    /// <para>
     /// The scene's NetworkManager carries the FishPunch transport with <see cref="FishPunchTransport.ShareSteamIds"/> on, a
     /// <see cref="SteamTicketAuthenticator"/>, and a PlayerSpawner that spawns a capsule for each player once it is authenticated.
+    /// </para>
+    /// <para>
+    /// The panel is a canvas in the scene; this script fills its texts, shows or hides its parts and listens to its buttons.
+    /// </para>
     /// </remarks>
-    /// <remarks>The panel is a canvas in the scene; this script fills its texts, shows or hides its parts and listens to its buttons.</remarks>
     public class QuickStartPanel : MonoBehaviour
     {
         #region Serialized.

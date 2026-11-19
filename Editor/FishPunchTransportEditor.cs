@@ -19,7 +19,8 @@ namespace FishNet.Transporting.FishPunch.Editing
         private const string FacepunchVersionText = "Facepunch.Steamworks 2.5.2";
         private const string SectionExpandedSessionKeyPrefix = "FishPunch.TransportSection.";
         private const string AuthenticatorTypeName = "FishNet.Transporting.FishPunch.SteamTicketAuthenticator, FishPunch.Steam";
-        private const int SteamDefaultSendRateBytes = 256 * 1024;
+        private const int SteamDefaultSendRateMinimumBytes = 128 * 1024;
+        private const int SteamDefaultSendRateMaximumBytes = 256 * 1024;
         private const int SteamDefaultSendBufferBytes = 512 * 1024;
         private const int SteamDefaultTimeoutSeconds = 10;
         private const int KibibyteBytes = 1024;
@@ -326,7 +327,7 @@ namespace FishNet.Transporting.FishPunch.Editing
 
             string receiveSummary = perConnectionReceiveProperty.boolValue ? "Per-connection · " : string.Empty;
             string summary = $"{receiveSummary}{FormatSeconds(connectingTimeoutProperty.intValue)} / {FormatSeconds(idleTimeoutProperty.intValue)} · "
-                + $"{FormatBytes(sendRateMinimumProperty.intValue, SteamDefaultSendRateBytes)} to {FormatBytes(sendRateMaximumProperty.intValue, SteamDefaultSendRateBytes)}/s · "
+                + $"{FormatBytes(sendRateMinimumProperty.intValue, SteamDefaultSendRateMinimumBytes)} to {FormatBytes(sendRateMaximumProperty.intValue, SteamDefaultSendRateMaximumBytes)}/s · "
                 + $"{FormatBytes(sendBufferProperty.intValue, SteamDefaultSendBufferBytes)} buffer";
 
             EditorGUILayout.Space(GroupSpacing);

@@ -2,7 +2,7 @@
 
 ## FishPunchTransport (`FishNet.Transporting.FishPunch`)
 
-Each serialized field has a script property of the same name without the underscore. Addressing, the remote fields, the port and the bind address apply at the next start. Zero in a send setting or timeout leaves Steam's value alone. Timeouts and send settings are process wide, since Facepunch has no per-connection options.
+Each serialized field has a script property of the same name without the underscore, except `_port` and `_maximumClients`, which are read and set through FishNet's `GetPort`/`SetPort` and `GetMaximumClients`/`SetMaximumClients`. Addressing, the remote fields, the port and the bind address apply at the next start. Zero in a send setting or timeout leaves Steam's value alone. Timeouts and send settings are process wide, since Facepunch has no per-connection options.
 
 | Serialized field | Default | Meaning |
 | --- | --- | --- |

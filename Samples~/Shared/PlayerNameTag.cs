@@ -10,12 +10,14 @@ namespace FishPunch.Samples
     /// <see cref="IsSpeaking"/> is set.
     /// </summary>
     /// <remarks>
+    /// <para>
     /// The owner's SteamID comes from <see cref="FishPunchTransport.SharedSteamIds"/>, which the server fills from the link Steam authenticated, so a client
     /// cannot claim another player's name. Each peer turns the SteamID into a name through its own Steam.
-    /// </remarks>
-    /// <remarks>
+    /// </para>
+    /// <para>
     /// Each tag is a uGUI text and image on one overlay canvas that every tag in the scene shares, drawn under the sample panels and
     /// moved over its object each frame.
+    /// </para>
     /// </remarks>
     public class PlayerNameTag : NetworkBehaviour
     {

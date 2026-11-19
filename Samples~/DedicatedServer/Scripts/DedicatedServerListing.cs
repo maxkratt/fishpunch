@@ -12,14 +12,18 @@ namespace FishPunch.Samples.DedicatedServer
     /// whichever the scene's FishPunch transport is set to.
     /// </summary>
     /// <remarks>
+    /// <para>
     /// On Fake IP, the server listens behind Valve's relay and its real address stays hidden. Steam grants the fake address once the
     /// server starts, so it goes into the game tags, and a browsing client reads it from the server's entry.
-    /// </remarks>
-    /// <remarks>
+    /// </para>
+    /// <para>
     /// On IP Address, clients dial the server's UDP port directly, so the port must be open or forwarded, and the address is public. Steam's
     /// server list already gives the server's IP and game port, so the transport's port must match the bootstrap's game port.
+    /// </para>
+    /// <para>
+    /// The scene's <see cref="SteamBootstrap"/> runs a game server, and its FishPunch transport uses ticket authentication.
+    /// </para>
     /// </remarks>
-    /// <remarks>The scene's <see cref="SteamBootstrap"/> runs a game server, and its FishPunch transport uses ticket authentication.</remarks>
     public class DedicatedServerListing : MonoBehaviour
     {
         /// <summary>

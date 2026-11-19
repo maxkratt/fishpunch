@@ -22,4 +22,4 @@ Push to talk over Steam voice. Hold V, and Steam records and compresses your voi
 - Facepunch decompresses at `SteamUser.SampleRate`, one setting for the whole process, which this sample sets to `SteamUser.OptimalSampleRate`.
 - Facepunch does not expose Steam's call that marks a player as speaking in game, so Steam's friends list is not told.
 - Voice is not positional. Set the `AudioSource` spatial blend on the prefab to make it so.
-- `VoiceChatPanel` is the Quick Start panel, so this sample needs nothing but Shared.
+- `VoiceChatPanel` is a copy of the Quick Start panel, so this sample needs nothing but Shared.

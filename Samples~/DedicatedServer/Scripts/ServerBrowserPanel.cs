@@ -16,10 +16,14 @@ namespace FishPunch.Samples.DedicatedServer
     /// be pasted.
     /// </summary>
     /// <remarks>
+    /// <para>
     /// The scene's FishPunch transport is on Fake IP with ticket authentication. A client on Fake IP or IP Address dials an address the
     /// same way, so it joins a real IP server without changing its Addressing.
+    /// </para>
+    /// <para>
+    /// The panel is a canvas in the scene; this script fills its texts, shows or hides its parts and listens to its buttons.
+    /// </para>
     /// </remarks>
-    /// <remarks>The panel is a canvas in the scene; this script fills its texts, shows or hides its parts and listens to its buttons.</remarks>
     public class ServerBrowserPanel : MonoBehaviour
     {
         [Tooltip("Starts Steam for the scene.")]

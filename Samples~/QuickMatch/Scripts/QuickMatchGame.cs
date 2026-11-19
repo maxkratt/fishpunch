@@ -16,14 +16,16 @@ namespace FishPunch.Samples.QuickMatch
     /// connects to that server, then leaves the lobby once it is in.
     /// </summary>
     /// <remarks>
+    /// <para>
     /// The lobby's <see cref="QuickMatchSession.HostKey"/> says who hosts, because the owner can change while members load. A lobby whose
     /// owner is no longer that host has lost its server, so a member that sees this returns to the menu. Only lobby members get in,
     /// through <see cref="FishPunchTransport.ConnectingClientFilter"/>, and the host leaves the lobby once every member is in, which
     /// closes it.
-    /// </remarks>
-    /// <remarks>
+    /// </para>
+    /// <para>
     /// The scene's NetworkManager has Dont Destroy On Load off, so it goes with this scene when the match ends and the menu loads, and the
     /// next match starts with a fresh one.
+    /// </para>
     /// </remarks>
     public class QuickMatchGame : MonoBehaviour
     {

@@ -13,11 +13,15 @@ namespace FishPunch.Samples.QuickMatch
     /// creates an invisible lobby and waits. Once the lobby is full, every member loads the game scene, where the match starts.
     /// </summary>
     /// <remarks>
+    /// <para>
     /// No server runs while matchmaking, and this scene has no NetworkManager. Two players who search at the same moment both find nothing
     /// and both create a lobby, so a lone owner keeps searching and moves into any waiting lobby with a lower lobby ID, which only one of
     /// the two can do.
+    /// </para>
+    /// <para>
+    /// The panel is a canvas in the scene; this script fills its texts, shows or hides its parts and listens to its buttons.
+    /// </para>
     /// </remarks>
-    /// <remarks>The panel is a canvas in the scene; this script fills its texts, shows or hides its parts and listens to its buttons.</remarks>
     public class QuickMatchPanel : MonoBehaviour
     {
         #region Serialized.

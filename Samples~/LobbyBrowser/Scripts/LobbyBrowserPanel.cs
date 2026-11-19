@@ -13,10 +13,14 @@ namespace FishPunch.Samples.LobbyBrowser
     /// <summary>
     /// A public lobby list with distance filtering and an estimated ping per lobby.
     /// </summary>
-    /// <remarks>The panel is a canvas in the scene; this script fills its texts, shows or hides its parts and listens to its buttons.</remarks>
     /// <remarks>
+    /// <para>
+    /// The panel is a canvas in the scene; this script fills its texts, shows or hides its parts and listens to its buttons.
+    /// </para>
+    /// <para>
     /// The ping is estimated without contacting the host: the host publishes its Steam ping location as lobby data, and each searcher
     /// combines it with its own through <see cref="SteamNetworkingUtils.EstimatePingTo"/>.
+    /// </para>
     /// </remarks>
     public class LobbyBrowserPanel : MonoBehaviour
     {
