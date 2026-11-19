@@ -46,6 +46,7 @@ namespace FishNet.Transporting.FishPunch
         private readonly Dictionary<int, ulong> _steamIdsByClientId = new();
         private readonly Dictionary<ulong, int> _clientIdsBySteamId = new();
         private NetworkManager _networkManager;
+        private bool _isBroadcastRegistered;
         #endregion
 
         internal SharedSteamIds() { }
@@ -111,8 +112,12 @@ namespace FishNet.Transporting.FishPunch
                 _networkManager.ServerManager.OnAuthenticationResult -= OnServerAuthenticationResult;
                 _networkManager.ServerManager.OnRemoteConnectionState -= OnRemoteConnectionState;
                 _networkManager.ServerManager.OnServerConnectionState -= OnServerConnectionState;
-                _networkManager.ClientManager.UnregisterBroadcast<SteamIdBroadcast>(OnSteamIdReceived);
                 _networkManager.ClientManager.OnClientConnectionState -= OnClientConnectionState;
+
+                if (_isBroadcastRegistered)
+                    _networkManager.ClientManager.UnregisterBroadcast<SteamIdBroadcast>(OnSteamIdReceived);
+
+                _isBroadcastRegistered = false;
                 ForgetAll();
             }
 
@@ -124,8 +129,21 @@ namespace FishNet.Transporting.FishPunch
             _networkManager.ServerManager.OnAuthenticationResult += OnServerAuthenticationResult;
             _networkManager.ServerManager.OnRemoteConnectionState += OnRemoteConnectionState;
             _networkManager.ServerManager.OnServerConnectionState += OnServerConnectionState;
-            _networkManager.ClientManager.RegisterBroadcast<SteamIdBroadcast>(OnSteamIdReceived);
             _networkManager.ClientManager.OnClientConnectionState += OnClientConnectionState;
+
+            // The transport is initialized before the ClientManager, which cannot register a broadcast until it is; the client's start
+            // registers it then, before anything can arrive.
+            if (_networkManager.Initialized)
+                RegisterBroadcast();
+        }
+
+        private void RegisterBroadcast()
+        {
+            if (_isBroadcastRegistered)
+                return;
+
+            _isBroadcastRegistered = true;
+            _networkManager.ClientManager.RegisterBroadcast<SteamIdBroadcast>(OnSteamIdReceived);
         }
         #endregion
 
@@ -217,6 +235,9 @@ namespace FishNet.Transporting.FishPunch
 
         private void OnClientConnectionState(ClientConnectionStateArgs args)
         {
+            if (args.ConnectionState is LocalConnectionState.Starting or LocalConnectionState.Started)
+                RegisterBroadcast();
+
             if (args.ConnectionState == LocalConnectionState.Stopped && !_networkManager.IsServerStarted)
                 ForgetAll();
         }
