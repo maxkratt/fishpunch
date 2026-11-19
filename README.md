@@ -23,7 +23,7 @@ A Steam Networking Sockets transport for [FishNet](https://github.com/FirstGearG
 FishPunch does not ship Facepunch.Steamworks in its runtime, so a project that already has a copy keeps it.
 
 - **Already have it?** Nothing to do. FishPunch finds any loaded copy and turns its Steam code on.
-- **Don't have it?** Press **Import Facepunch.Steamworks 2.5.2** on the FishPunch Transport inspector, or use **Tools > FishPunch > Import Facepunch.Steamworks**. It imports the package's sample into `Assets/Samples/FishPunch/`.
+- **Don't have it?** Press **Import Facepunch.Steamworks 2.5.2** on the FishPunch Transport inspector, or use **Tools > FishPunch > Import Facepunch.Steamworks**. It imports the package's sample into `Assets/Samples/FishPunch/`. To install it yourself instead, the inspector links to [Facepunch.Steamworks' releases](https://github.com/Facepunch/Facepunch.Steamworks/releases).
 
 FishPunch's Steam code lives in its own assembly, `FishPunch.Steam`, which compiles only when the `FISHPUNCH_FACEPUNCH` define is set. The editor adds that define for the Standalone and Dedicated Server targets when it finds Facepunch.Steamworks, and removes it when Facepunch is gone. Without it the transport component still loads, so your scenes keep it, and starting logs an error.
 

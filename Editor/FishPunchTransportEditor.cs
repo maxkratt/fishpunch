@@ -17,6 +17,10 @@ namespace FishNet.Transporting.FishPunch.Editing
         private const double RefreshSeconds = 0.5;
         private const double CopiedFeedbackSeconds = 1.0;
         private const string FacepunchName = "Facepunch.Steamworks";
+        /// <summary>
+        /// The Facepunch.Steamworks releases page, for anyone who installs it themselves rather than from the sample.
+        /// </summary>
+        private const string FacepunchReleasesUrl = "https://github.com/Facepunch/Facepunch.Steamworks/releases";
         private const string SectionExpandedSessionKeyPrefix = "FishPunch.TransportSection.";
         private const string AuthenticatorTypeName = "FishNet.Transporting.FishPunch.SteamTicketAuthenticator, FishPunch.Steam";
         private const int SteamDefaultSendRateMinimumBytes = 128 * 1024;
@@ -209,7 +213,7 @@ namespace FishNet.Transporting.FishPunch.Editing
         }
 
         /// <summary>
-        /// Explains what is missing or wrong with Facepunch.Steamworks or Steam, with a button to import Facepunch when it is absent.
+        /// Explains what is missing or wrong with Facepunch.Steamworks or Steam, with a button to import Facepunch and a link to its releases when it is absent.
         /// </summary>
         private void DrawFacepunchBox()
         {
@@ -224,10 +228,18 @@ namespace FishNet.Transporting.FishPunch.Editing
 
             if (!install.IsInstalled)
             {
-                EditorGUILayout.HelpBox("Facepunch.Steamworks is not in this project. FishPunch needs it to reach Steam.", MessageType.Warning);
-
                 if (GUILayout.Button($"Import {FacepunchInstaller.SampleDisplayName}", GUILayout.Height(28)))
                     FacepunchInstaller.Import();
+
+                using (new EditorGUILayout.HorizontalScope())
+                {
+                    GUILayout.FlexibleSpace();
+
+                    if (EditorGUILayout.LinkButton($"Or install {FacepunchName} yourself from GitHub"))
+                        Application.OpenURL(FacepunchReleasesUrl);
+
+                    GUILayout.FlexibleSpace();
+                }
 
                 return;
             }
