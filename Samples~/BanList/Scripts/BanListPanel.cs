@@ -148,6 +148,7 @@ namespace FishPunch.Samples.BanList
             _connectingClientFilter = IsAdmitted;
             _transport.ConnectingClientFilter = _connectingClientFilter;
             _networkManager.ClientManager.OnClientConnectionState += OnClientConnectionState;
+            _networkManager.ClientManager.OnAuthenticated += OnLocalClientAuthenticated;
             _networkManager.ClientManager.RegisterBroadcast<BanNotice>(OnBanNoticeReceived);
         }
 
@@ -165,6 +166,7 @@ namespace FishPunch.Samples.BanList
                 return;
 
             _networkManager.ClientManager.OnClientConnectionState -= OnClientConnectionState;
+            _networkManager.ClientManager.OnAuthenticated -= OnLocalClientAuthenticated;
             _networkManager.ClientManager.UnregisterBroadcast<BanNotice>(OnBanNoticeReceived);
         }
 
@@ -440,6 +442,15 @@ namespace FishPunch.Samples.BanList
                 _receivedReason = banNotice.Reason;
         }
 
+        /// <summary>
+        /// Replaces the waiting line once Steam approved this player's ticket and the host let it in.
+        /// </summary>
+        private void OnLocalClientAuthenticated()
+        {
+            if (_isJoining && !_networkManager.IsServerStarted)
+                _statusText = "Joined the host.";
+        }
+
         private void OnClientConnectionState(ClientConnectionStateArgs args)
         {
             if (!_isJoining)
@@ -448,7 +459,7 @@ namespace FishPunch.Samples.BanList
             if (args.ConnectionState == LocalConnectionState.Started)
             {
                 _hasConnected = true;
-                _statusText = "Connected. Waiting for Steam to approve this player.";
+                _statusText = "Connected. Waiting for Steam's approval.";
             }
             else if (args.ConnectionState == LocalConnectionState.Stopped)
             {

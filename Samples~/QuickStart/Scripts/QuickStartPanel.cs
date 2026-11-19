@@ -104,6 +104,7 @@ namespace FishPunch.Samples.QuickStart
             _isReady = true;
             _avatars = new SteamAvatars();
             _networkManager.ClientManager.OnClientConnectionState += OnClientConnectionState;
+            _networkManager.ClientManager.OnAuthenticated += OnLocalClientAuthenticated;
         }
 
         private void OnDestroy()
@@ -113,6 +114,7 @@ namespace FishPunch.Samples.QuickStart
 
             _avatars.Dispose();
             _networkManager.ClientManager.OnClientConnectionState -= OnClientConnectionState;
+            _networkManager.ClientManager.OnAuthenticated -= OnLocalClientAuthenticated;
         }
 
         /// <summary>
@@ -210,10 +212,19 @@ namespace FishPunch.Samples.QuickStart
                 connection.Disconnect(false);
         }
 
+        /// <summary>
+        /// Replaces the waiting line once Steam approved this player's ticket and the host let it in.
+        /// </summary>
+        private void OnLocalClientAuthenticated()
+        {
+            if (_isConnecting && !_networkManager.IsServerStarted)
+                _statusText = "Joined the host.";
+        }
+
         private void OnClientConnectionState(ClientConnectionStateArgs args)
         {
             if (args.ConnectionState == LocalConnectionState.Started && _isConnecting)
-                _statusText = "Connected. Waiting for Steam to approve this player.";
+                _statusText = "Connected. Waiting for Steam's approval.";
 
             if (args.ConnectionState != LocalConnectionState.Stopped || !_isConnecting)
                 return;
