@@ -231,32 +231,87 @@ namespace FishNet.Transporting.FishPunch
                 return;
             }
 
-            // FishNet reads the ticket into an array of its exact length, which is what Facepunch reads in full.
-            if (SteamClient.IsValid)
+            if (!TryBeginAuthSession(ticket, steamId, out string refusal, out bool isDuplicate))
             {
-                BeginAuthResult beginAuthResult = SteamUser.BeginAuthSession(ticket, steamId);
-
-                if (beginAuthResult != BeginAuthResult.OK)
+                // Steam opens one session per SteamID, so a player who rejoins before this server sees its old link die is refused until the
+                // old connection, which Steam's networking authenticated as the same account, is put out.
+                if (!isDuplicate || !_sessionConnectionsBySteamId.TryGetValue(steamId, out NetworkConnection staleConnection) || staleConnection == connection)
                 {
-                    Deny(connection, steamId, $"sent a ticket Steam refused: [{beginAuthResult}]");
+                    Deny(connection, steamId, refusal);
+
+                    return;
+                }
+
+                EvictStaleConnection(staleConnection, steamId);
+
+                if (!TryBeginAuthSession(ticket, steamId, out refusal, out _))
+                {
+                    Deny(connection, steamId, refusal);
 
                     return;
                 }
             }
-            else if (!SteamServer.BeginAuthSession(ticket, steamId))
-            {
-                Deny(connection, steamId, "sent a ticket Steam refused");
-
-                return;
-            }
-
-            // A second client claiming the same SteamID replaces the first's session, which Steam has just replaced too.
-            if (_sessionConnectionsBySteamId.TryGetValue(steamId, out NetworkConnection staleConnection))
-                _sessionSteamIdsByConnection.Remove(staleConnection);
 
             _pendingClients[connection] = new PendingClient(steamId, pendingClient.Deadline, isTicketReceived: true);
             _sessionSteamIdsByConnection[connection] = steamId;
             _sessionConnectionsBySteamId[steamId] = connection;
+        }
+
+        /// <summary>
+        /// Begins an auth session for <paramref name="ticket"/> on the interface Facepunch's networking uses.
+        /// </summary>
+        /// <param name="ticket">The ticket the client sent.</param>
+        /// <param name="steamId">The SteamID the client's link was authenticated as.</param>
+        /// <param name="refusal">Why Steam refused the ticket, as the end of a sentence, or <see langword="null"/> when it began the session.</param>
+        /// <param name="isDuplicate"><see langword="true"/> when Steam refused because <paramref name="steamId"/> already holds a session.</param>
+        /// <returns><see langword="true"/> when Steam began the session.</returns>
+        private bool TryBeginAuthSession(byte[] ticket, ulong steamId, out string refusal, out bool isDuplicate)
+        {
+            // FishNet reads the ticket into an array of its exact length, which is what Facepunch reads in full.
+            if (SteamClient.IsValid)
+            {
+                BeginAuthResult beginAuthResult = SteamUser.BeginAuthSession(ticket, steamId);
+                isDuplicate = beginAuthResult == BeginAuthResult.DuplicateRequest;
+                refusal = beginAuthResult == BeginAuthResult.OK ? null : $"sent a ticket Steam refused: [{beginAuthResult}]";
+
+                return refusal is null;
+            }
+
+            if (SteamServer.BeginAuthSession(ticket, steamId))
+            {
+                isDuplicate = false;
+                refusal = null;
+
+                return true;
+            }
+
+            // The game server's interface says only that it refused, so a refusal while this SteamID holds a session is taken as a duplicate.
+            isDuplicate = _sessionConnectionsBySteamId.ContainsKey(steamId);
+            refusal = "sent a ticket Steam refused";
+
+            return false;
+        }
+
+        /// <summary>
+        /// Ends the session an older connection holds for <paramref name="steamId"/> and puts that connection out, so the player's newer
+        /// connection can open one.
+        /// </summary>
+        /// <param name="staleConnection">The older connection holding the session.</param>
+        /// <param name="steamId">The SteamID both connections were authenticated as.</param>
+        private void EvictStaleConnection(NetworkConnection staleConnection, ulong steamId)
+        {
+            bool isAuthenticated = staleConnection.IsAuthenticated;
+            EndSession(staleConnection);
+
+            if (!isAuthenticated)
+            {
+                Deny(staleConnection, steamId, "was replaced by a newer connection with the same SteamID");
+
+                return;
+            }
+
+            NetworkManager.LogWarning($"Client [{steamId}] joined again on a new connection, so its old connection was kicked.");
+            staleConnection.Disconnect(true);
         }
 
         /// <summary>

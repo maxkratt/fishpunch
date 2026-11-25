@@ -17,6 +17,7 @@
 ### Fixed
 - Clients still connecting now count against Maximum Clients, so several clients joining at once can no longer go over it.
 - The Steam ID broadcast is registered once the ClientManager is ready.
+- `SteamTicketAuthenticator` no longer refuses a player who joins again before the server sees their old link drop. Steam answered `DuplicateRequest`, so the old connection's session is now ended and that connection kicked.
 
 ### Removed
 - The Identity Check sample.

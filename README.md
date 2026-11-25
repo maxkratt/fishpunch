@@ -127,6 +127,7 @@ FishPunch's links already carry the SteamID Steam authenticated. Two optional fe
 - The host's own client is approved at once.
 - If Steam later withdraws its approval, for example after a VAC ban or when a Family Sharing owner starts playing, the server sends `SteamAuthRevokedBroadcast` with Steam's reason and kicks the client.
 - Sessions end when a client leaves and when the server stops. A destroyed authenticator unsubscribes from Steam, so a rejoin never meets a stale one.
+- A player who joins again before the server sees their old link drop, such as after a crash, takes over: the old connection's session is ended and that connection is kicked, since Steam allows one session per SteamID.
 - Under Multipass, a client of any other transport has no SteamID and is refused.
 
 The server opens sessions on `SteamUser` when `SteamClient` is up, otherwise on `SteamServer`. Clients need `SteamClient`.
