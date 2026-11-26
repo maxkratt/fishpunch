@@ -37,6 +37,10 @@ namespace FishNet.Transporting.FishPunch.Editing
         private const float StatusPillHeight = 16f;
         private const float StatusCornerRadius = 4f;
         private const float StatusPadding = 8f;
+        /// <summary>
+        /// The inspector's side margins and scrollbar, taken from its full width to estimate the width the status detail wraps at.
+        /// </summary>
+        private const float InspectorMargins = 23f;
         private const float StatusFillAlpha = 0.12f;
         private const float StatusBorderAlpha = 0.35f;
         private static readonly Color StatusPillColor = new(0f, 0f, 0f, 0.25f);
@@ -51,6 +55,10 @@ namespace FishNet.Transporting.FishPunch.Editing
         private double _nextRefreshTime;
         private double _copiedUntilTime;
         private string _statusText = string.Empty;
+        /// <summary>
+        /// The explanation drawn under the status line when something needs the user's attention, or empty when nothing does.
+        /// </summary>
+        private string _statusDetailText = string.Empty;
         private Color _statusColor = IdleColor;
         private string _serverRowLabel = string.Empty;
         private string _serverRowText = string.Empty;
@@ -68,21 +76,25 @@ namespace FishNet.Transporting.FishPunch.Editing
 
             RefreshIfDue();
             DrawStatusBox();
-            DrawFacepunchBox();
+            DrawImportButtons();
             DrawServerRow();
 
             serializedObject.Update();
 
-            if (Application.isPlaying)
+            // The inspector shows one notice at a time, so the play mode note gives way to a problem the status box explains.
+            if (Application.isPlaying && _statusDetailText.Length == 0)
                 EditorGUILayout.HelpBox("Settings are read at each start, and Unity discards changes made while playing. Edit them in edit mode.", MessageType.None);
 
             DrawConnectionGroup();
             DrawSessionGroup();
-            DrawAdvancedSection();
 
+            // Identity adds or removes a component and may end the pass, so the edits above are applied first.
             serializedObject.ApplyModifiedProperties();
-
             DrawIdentityGroup();
+
+            serializedObject.Update();
+            DrawAdvancedSection();
+            serializedObject.ApplyModifiedProperties();
         }
 
         #region Status.
@@ -105,8 +117,20 @@ namespace FishNet.Transporting.FishPunch.Editing
         private void RefreshStatus()
         {
             FishPunchTransport transport = (FishPunchTransport)target;
+            FacepunchInstall install = FacepunchDetector.Current;
 
-            if (!FishPunchTransport.IsFacepunchInstalled)
+            _statusDetailText = string.Empty;
+
+            if (install.HasSteamworksNet)
+            {
+                _statusText = "Steamworks.NET conflicts with FishPunch";
+                _statusDetailText = "Remove Steamworks.NET or Facepunch.Steamworks. Both declare the Steamworks namespace, so FishPunch stays off while both are present.";
+                _statusColor = ProblemColor;
+
+                return;
+            }
+
+            if (!install.IsInstalled)
             {
                 _statusText = "Facepunch.Steamworks is not installed";
                 _statusColor = ProblemColor;
@@ -114,9 +138,29 @@ namespace FishNet.Transporting.FishPunch.Editing
                 return;
             }
 
+            if (install.IsOutdated)
+            {
+                _statusText = "Facepunch.Steamworks is outdated";
+                _statusDetailText = $"Replace the copy at {install.Location} with 2.5.2 or later.";
+                _statusColor = ProblemColor;
+
+                return;
+            }
+
+            // Facepunch is loaded, but FishPunch.Steam has not compiled with the define yet.
+            if (!FishPunchTransport.IsFacepunchInstalled)
+            {
+                _statusText = "Waiting for scripts to recompile";
+                _statusDetailText = string.Empty;
+                _statusColor = IdleColor;
+
+                return;
+            }
+
             if (!_steamStatus.IsInitialized)
             {
-                _statusText = Application.isPlaying ? "Steam is not initialized" : "Ready · the game starts Steam";
+                _statusText = Application.isPlaying ? "Steam is not initialized" : "Ready · initialize Steam before starting";
+                _statusDetailText = Application.isPlaying ? "Call SteamClient.Init, or SteamServer.Init on a dedicated server, before starting the transport." : string.Empty;
                 _statusColor = Application.isPlaying ? ProblemColor : IdleColor;
 
                 return;
@@ -177,22 +221,31 @@ namespace FishNet.Transporting.FishPunch.Editing
         }
 
         /// <summary>
-        /// Draws the status box: a rounded box tinted by state, holding a dot, the state, and the Facepunch version in a pill at the right.
+        /// Draws the status box: a rounded box tinted by state, holding a dot, the state, and the Facepunch version in a pill at the right,
+        /// with the explanation of any problem wrapped beneath them.
         /// </summary>
         private void DrawStatusBox()
         {
             EditorGUILayout.Space(2f);
 
-            Rect boxRect = EditorGUILayout.GetControlRect(false, StatusBoxHeight);
+            float textIndent = StatusPadding * 2f + StatusDotSize;
+            GUIContent detailContent = new(_statusDetailText);
+            float detailWidth = EditorGUIUtility.currentViewWidth - InspectorMargins - textIndent - StatusPadding;
+            float detailHeight = _statusDetailText.Length == 0 ? 0f : EditorStyles.wordWrappedMiniLabel.CalcHeight(detailContent, detailWidth) + StatusPadding;
+            Rect fullRect = EditorGUILayout.GetControlRect(false, StatusBoxHeight + detailHeight);
+            Rect boxRect = new(fullRect.x, fullRect.y, fullRect.width, StatusBoxHeight);
 
             if (Event.current.type == EventType.Repaint)
             {
                 Color fillColor = new(_statusColor.r, _statusColor.g, _statusColor.b, StatusFillAlpha);
                 Color borderColor = new(_statusColor.r, _statusColor.g, _statusColor.b, StatusBorderAlpha);
 
-                GUI.DrawTexture(boxRect, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, fillColor, 0f, StatusCornerRadius);
-                GUI.DrawTexture(boxRect, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, borderColor, 1f, StatusCornerRadius);
+                GUI.DrawTexture(fullRect, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, fillColor, 0f, StatusCornerRadius);
+                GUI.DrawTexture(fullRect, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, borderColor, 1f, StatusCornerRadius);
             }
+
+            if (detailHeight > 0f)
+                GUI.Label(new Rect(fullRect.x + textIndent, boxRect.yMax - 2f, fullRect.width - textIndent - StatusPadding, detailHeight), detailContent, EditorStyles.wordWrappedMiniLabel);
 
             Rect dotRect = new(boxRect.x + StatusPadding, boxRect.y + (boxRect.height - StatusDotSize) / 2f, StatusDotSize, StatusDotSize);
             GUI.DrawTexture(dotRect, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, _statusColor, 0f, StatusDotSize / 2f);
@@ -213,50 +266,27 @@ namespace FishNet.Transporting.FishPunch.Editing
         }
 
         /// <summary>
-        /// Explains what is missing or wrong with Facepunch.Steamworks or Steam, with a button to import Facepunch and a link to its releases when it is absent.
+        /// Draws, while Facepunch.Steamworks is absent, a button that imports it and a link to its releases.
         /// </summary>
-        private void DrawFacepunchBox()
+        private static void DrawImportButtons()
         {
             FacepunchInstall install = FacepunchDetector.Current;
 
-            if (install.HasSteamworksNet)
-            {
-                EditorGUILayout.HelpBox("Steamworks.NET is in this project. It declares the same Steamworks namespace as Facepunch.Steamworks, so FishPunch is turned off until one of them is removed.", MessageType.Error);
-
+            if (install.HasSteamworksNet || install.IsInstalled)
                 return;
-            }
 
-            if (!install.IsInstalled)
+            if (GUILayout.Button($"Import {FacepunchInstaller.SampleDisplayName}", GUILayout.Height(28)))
+                FacepunchInstaller.Import();
+
+            using (new EditorGUILayout.HorizontalScope())
             {
-                if (GUILayout.Button($"Import {FacepunchInstaller.SampleDisplayName}", GUILayout.Height(28)))
-                    FacepunchInstaller.Import();
+                GUILayout.FlexibleSpace();
 
-                using (new EditorGUILayout.HorizontalScope())
-                {
-                    GUILayout.FlexibleSpace();
+                if (EditorGUILayout.LinkButton($"Or install {FacepunchName} yourself from GitHub"))
+                    Application.OpenURL(FacepunchReleasesUrl);
 
-                    if (EditorGUILayout.LinkButton($"Or install {FacepunchName} yourself from GitHub"))
-                        Application.OpenURL(FacepunchReleasesUrl);
-
-                    GUILayout.FlexibleSpace();
-                }
-
-                return;
+                GUILayout.FlexibleSpace();
             }
-
-            if (install.IsOutdated)
-                EditorGUILayout.HelpBox($"The Facepunch.Steamworks at {install.Location} is older than 2.5.2, which FishPunch is built on. Replace it with 2.5.2 or later.", MessageType.Warning);
-
-            // Facepunch is loaded, but FishPunch.Steam has not compiled with the define yet.
-            if (!FishPunchTransport.IsFacepunchInstalled)
-            {
-                EditorGUILayout.HelpBox($"Found Facepunch.Steamworks at {install.Location}. Waiting for scripts to recompile with {FacepunchDetector.Define}.", MessageType.Info);
-
-                return;
-            }
-
-            if (Application.isPlaying && !_steamStatus.IsInitialized)
-                EditorGUILayout.HelpBox("Steam is not initialized, so the transport cannot start. The game calls SteamClient.Init, or SteamServer.Init on a dedicated server, before starting. The transport never does.", MessageType.Warning);
         }
 
         /// <summary>
@@ -363,13 +393,13 @@ namespace FishNet.Transporting.FishPunch.Editing
 
             int sendRateMinimum = sendRateMinimumProperty.intValue;
             int sendRateMaximum = sendRateMaximumProperty.intValue;
+            int sendBuffer = sendBufferProperty.intValue;
+
+            // One warning at a time: the send rate first, since it is the one more likely to be set on purpose.
 
             if (sendRateMinimum != 0 && sendRateMaximum != 0 && sendRateMinimum > sendRateMaximum)
                 EditorGUILayout.HelpBox("The minimum send rate is above the maximum. Lower it, or raise the maximum to match.", MessageType.Warning);
-
-            int sendBuffer = sendBufferProperty.intValue;
-
-            if (!sendBufferProperty.hasMultipleDifferentValues && sendBuffer != 0 && sendBuffer < FishPunchTransport.ReliableMtu + FishPunchTransport.HeaderBytes)
+            else if (!sendBufferProperty.hasMultipleDifferentValues && sendBuffer != 0 && sendBuffer < FishPunchTransport.ReliableMtu + FishPunchTransport.HeaderBytes)
                 EditorGUILayout.HelpBox("The send buffer is smaller than one reliable message, so a full-size message could never be sent. Keep it at 16 KiB or more, or zero to leave Steam's value.", MessageType.Warning);
         }
 
