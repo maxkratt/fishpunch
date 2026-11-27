@@ -20,7 +20,7 @@ A Steam Networking Sockets transport for [FishNet](https://github.com/FirstGearG
 
 ### Facepunch.Steamworks
 
-FishPunch does not ship Facepunch.Steamworks in its runtime, so it will not cause issues if your project already has its own copyu.
+FishPunch does not ship Facepunch.Steamworks in its runtime, so it will not cause issues if your project already has its own copy.
 
 - **Already have it?** Nothing to do. FishPunch finds any loaded copy and turns its Steam code on.
 - **Don't have it?** Press **Import Facepunch.Steamworks 2.5.2** on the FishPunch Transport inspector, or use **Tools > FishPunch > Import Facepunch.Steamworks**. It imports the package's sample into `Assets/Samples/FishPunch/`. To install it yourself instead, you can download it from [Facepunch.Steamworks' releases](https://github.com/Facepunch/Facepunch.Steamworks/releases).
@@ -31,7 +31,7 @@ Steamworks.NET cannot share a project with Facepunch.Steamworks, since both decl
 
 ## Steam
 
-The transport never initializes, pumps or shuts down Steam. Your game is responsable for doing so: `SteamClient.Init(appId, false)` before the first start and `SteamClient.RunCallbacks()` every frame, or `SteamServer.Init(...)` on a dedicated server. The Shared sample's `SteamBootstrap` does all of this and can serve as a starting point.
+The transport never initializes, pumps or shuts down Steam. Your game is responsible for doing so: `SteamClient.Init(appId, false)` before the first start and `SteamClient.RunCallbacks()` every frame, or `SteamServer.Init(...)` on a dedicated server. The Shared sample's `SteamBootstrap` does all of this and can serve as a starting point.
 
 | Shape | Addressing | Steam the game initializes | The client sets |
 | --- | --- | --- | --- |
@@ -180,4 +180,4 @@ The play mode tests (`FishPunch.Tests.Runtime`) also need `FISHPUNCH_FACEPUNCH` 
 
 ## Licence
 
-MIT, see [LICENSE](LICENSE). Facepunch.Steamworks is MIT, see the sample's licence. Steam's native libraries are Valve's, distributed under the Steamworks SDK terms.
+MIT, see [LICENSE.md](LICENSE.md). Facepunch.Steamworks is MIT, see the sample's licence. Steam's native libraries are Valve's, distributed under the Steamworks SDK terms.
