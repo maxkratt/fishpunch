@@ -17,4 +17,4 @@ Pieces every other FishPunch sample uses. Import it beside any of them.
 
 Each panel is a Screen Space Overlay canvas in its sample's scene, laid out with Vertical and Horizontal Layout Groups and Layout Elements, so it can be edited in the Scene view. Its script only fills texts, shows or hides parts and listens to buttons. Text is Unity's legacy `Text` with the built-in font, so the samples need no TextMeshPro setup, and the uGUI package (`com.unity.ugui`, in every new project) is required.
 
-Set the bootstrap's App ID (480, Spacewar, for testing), and put `steam_appid.txt` holding the same App ID in the project folder, or beside the executable in a build.
+Set the bootstrap's App ID (480, Spacewar, for testing). Facepunch hands it to Steam itself, so `steam_appid.txt` is not needed. If you add one anyway, keep it out of shipped builds: while it sits beside the executable, Steam ignores the bootstrap's relaunch through Steam.

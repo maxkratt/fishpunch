@@ -5,7 +5,7 @@ Push to talk over Steam voice. Hold V, and Steam records and compresses your voi
 ## Requirements
 
 - FishNet 4.7 or later, FishPunch, and the Shared sample imported beside this one. The Input System package is optional; without it the sample reads the legacy Input Manager.
-- Steam running and logged in, a microphone Steam can use (Steam > Settings > Voice), and `steam_appid.txt` (480 for testing) in the project folder, or beside the executable in a build.
+- Steam running and logged in, and a microphone Steam can use (Steam > Settings > Voice). The App ID (480 for testing) is set on the Shared sample's bootstrap, so no `steam_appid.txt` is needed.
 
 ## Testing with two accounts
 

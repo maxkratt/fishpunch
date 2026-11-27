@@ -18,7 +18,7 @@ Confirm any API against the package source (`Packages/com.maxkratt.fishpunch/`, 
 - The transport never initializes, pumps or shuts down Steam. The game does: `SteamClient.Init(appId, false)` before the first start and `SteamClient.RunCallbacks()` every frame, or `SteamServer.Init(appId, init, false)`, `SteamServer.LogOnAnonymous()` and `SteamServer.RunCallbacks()` on a dedicated server. Facepunch does not read `steam_appid.txt` for the App ID, so pass it. The Shared sample's `SteamBootstrap` does all of this.
 - Call `SteamNetworkingUtils.InitRelayNetworkAccess()` right after init. A process's first Steam ID connection otherwise waits several seconds, sometimes over ten, for relay access and a route.
 - Shut Steam down only at quit: stop FishNet's server and client first, then `SteamClient.Shutdown()` or `SteamServer.Shutdown()`. Keep Steam up across scene loads and leaves. With domain reload off, adopt a running Steam (`SteamClient.IsValid`) instead of initializing again.
-- For testing, App ID 480 (Spacewar), with `steam_appid.txt` holding `480` in the project folder and beside the executable in a build.
+- For testing, App ID 480 (Spacewar), passed to the init call. `steam_appid.txt` is not needed; keep it out of shipped builds, since Steam skips `RestartAppIfNecessary` while it sits beside the executable.
 
 ## Pick a shape
 

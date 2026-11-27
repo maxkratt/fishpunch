@@ -13,7 +13,7 @@ Keeping players out by SteamID. The host kicks, bans or blacklists a connected p
 ## Requirements
 
 - FishNet 4.7 or later, FishPunch, and the Shared sample imported beside this one.
-- Steam running and logged in, and `steam_appid.txt` (480 for testing) in the project folder, or beside the executable in a build.
+- Steam running and logged in. The App ID (480 for testing) is set on the Shared sample's bootstrap, so no `steam_appid.txt` is needed.
 
 ## Testing with two accounts
 
