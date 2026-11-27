@@ -6,8 +6,8 @@ A Steam Networking Sockets transport for [FishNet](https://github.com/FirstGearG
 
 - Unity 2022.3 or later, building for Windows, Linux or macOS.
 - FishNet 4.7 or later.
-- Facepunch.Steamworks 2.5.2 or later. If your project does not have it, FishPunch imports it for you (see below).
-- Steam running and logged in. App ID 480 (Spacewar) works for testing: put `steam_appid.txt` holding `480` in the project folder, and beside the executable in a build.
+- Facepunch.Steamworks 2.5.2 or later. If your project does not have it, FishPunch can import it for you.
+- Steam running and logged in. App ID 480 (Spacewar) works for testing.
 
 ## Install
 
@@ -20,18 +20,18 @@ A Steam Networking Sockets transport for [FishNet](https://github.com/FirstGearG
 
 ### Facepunch.Steamworks
 
-FishPunch does not ship Facepunch.Steamworks in its runtime, so a project that already has a copy keeps it.
+FishPunch does not ship Facepunch.Steamworks in its runtime, so it will not cause issues if your project already has its own copyu.
 
 - **Already have it?** Nothing to do. FishPunch finds any loaded copy and turns its Steam code on.
-- **Don't have it?** Press **Import Facepunch.Steamworks 2.5.2** on the FishPunch Transport inspector, or use **Tools > FishPunch > Import Facepunch.Steamworks**. It imports the package's sample into `Assets/Samples/FishPunch/`. To install it yourself instead, the inspector links to [Facepunch.Steamworks' releases](https://github.com/Facepunch/Facepunch.Steamworks/releases).
+- **Don't have it?** Press **Import Facepunch.Steamworks 2.5.2** on the FishPunch Transport inspector, or use **Tools > FishPunch > Import Facepunch.Steamworks**. It imports the package's sample into `Assets/Samples/FishPunch/`. To install it yourself instead, you can download it from [Facepunch.Steamworks' releases](https://github.com/Facepunch/Facepunch.Steamworks/releases).
 
 FishPunch's Steam code lives in its own assembly, `FishPunch.Steam`, which compiles only when the `FISHPUNCH_FACEPUNCH` define is set. The editor adds that define for the Standalone and Dedicated Server targets when it finds Facepunch.Steamworks, and removes it when Facepunch is gone. Without it the transport component still loads, so your scenes keep it, and starting logs an error.
 
-Steamworks.NET cannot share a project with Facepunch.Steamworks, since both declare the `Steamworks` namespace. FishPunch turns its Steam code off and says so in the inspector when it finds both.
+Steamworks.NET cannot share a project with Facepunch.Steamworks, since both declare the `Steamworks` namespace.
 
 ## Steam
 
-The transport never initializes, pumps or shuts down Steam. Your game does: `SteamClient.Init(appId, false)` before the first start and `SteamClient.RunCallbacks()` every frame, or `SteamServer.Init(...)` on a dedicated server. The Shared sample's `SteamBootstrap` does all of this and can serve as a starting point.
+The transport never initializes, pumps or shuts down Steam. Your game is responsable for doing so: `SteamClient.Init(appId, false)` before the first start and `SteamClient.RunCallbacks()` every frame, or `SteamServer.Init(...)` on a dedicated server. The Shared sample's `SteamBootstrap` does all of this and can serve as a starting point.
 
 | Shape | Addressing | Steam the game initializes | The client sets |
 | --- | --- | --- | --- |
