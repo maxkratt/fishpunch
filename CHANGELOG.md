@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1
+
+### Fixed
+- IL2CPP builds no longer strip FishPunch.Steam, which made starting a connection report that Facepunch.Steamworks was missing.
+
 ## 1.0.0
 
 ### Added
