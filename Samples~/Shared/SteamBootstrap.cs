@@ -73,6 +73,10 @@ namespace FishPunch.Samples
         [Tooltip("The game's description, shown in Steam's server browser.")]
         [SerializeField]
         private string _gameServerDescription = "FishPunch sample";
+
+        [Tooltip("The game's version, as four numbers such as 1.0.0.0. Steam leaves a server with fewer out of its internet list.")]
+        [SerializeField]
+        private string _gameServerVersion = "1.0.0.0";
         #endregion
 
         private void Awake()
@@ -139,7 +143,7 @@ namespace FishPunch.Samples
                 GamePort = _gameServerPort,
                 QueryPort = _gameServerQueryPort,
                 Secure = true,
-                VersionString = Application.version
+                VersionString = _gameServerVersion
             };
 
             try

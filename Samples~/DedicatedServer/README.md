@@ -39,5 +39,6 @@ A machine often cannot reach its own public IP, so to try IP Address on one mach
 ## Notes
 
 - Steam grants a new fake address every time the server starts, which is why it is published in the listing rather than configured.
-- Facepunch.Steamworks logs a game server on anonymously only, so the server gets a new SteamID each run. Some setups list only servers that logged on with a login token; a pasted address works either way.
+- Facepunch.Steamworks logs a game server on anonymously only, so the server gets a new SteamID each run.
+- Steam lists only servers whose version has four parts, such as `1.0.0.0`, and reports nothing about the others. Unity's own version is often `1.0`, so `SteamBootstrap` has a **Game Server Version** of its own.
 - The player count Steam lists comes from the auth sessions the server opens, which ticket authentication opens for each player.

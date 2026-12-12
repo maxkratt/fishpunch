@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.2
+
+### Fixed
+- Dedicated Server sample: Steam's internet list now shows the server. Steam leaves out a server whose version does not have four parts, and the sample sent Unity's own version. `SteamBootstrap` now has a Game Server Version field, `1.0.0.0` by default.
+
 ## 1.0.1
 
 ### Fixed

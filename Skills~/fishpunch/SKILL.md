@@ -49,7 +49,7 @@ The Lobbies sample (`LobbiesPanel`) shows the whole flow. The Lobby Browser samp
 
 ## Dedicated server in Steam's server browser
 
-Set `SteamServer.ServerName`, `MapName`, `MaxPlayers`, `GameTags` and `AdvertiseServer = true`, and put the fake address in the game tags. Clients list servers with `ServerList.Internet` (filtered by game tag) or `ServerList.LocalNetwork`, read the address from the tags, set `RemoteAddress` and start. The Dedicated Server sample does both sides.
+Give `SteamServerInit` a mod directory and a `VersionString` of four numbers such as `1.0.0.0`: Steam leaves a server with a shorter version, such as Unity's `1.0`, out of its internet list without an error. Set `SteamServer.ServerName`, `MapName`, `MaxPlayers`, `GameTags` and `AdvertiseServer = true`, and put the fake address in the game tags. Clients list servers with `ServerList.Internet` (filtered by game tag) or `ServerList.LocalNetwork`, read the address from the tags, set `RemoteAddress` and start. The Dedicated Server sample does both sides.
 
 ## Identity and admission
 
